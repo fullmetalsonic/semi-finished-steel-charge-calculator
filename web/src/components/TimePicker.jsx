@@ -7,21 +7,21 @@ const PRESETS = [
 const HOURS = Array.from({ length: 24 }, (_, index) => index);
 const MINUTES = Array.from({ length: 12 }, (_, index) => index * 5);
 
-export function TimePicker({ hour, minute, onChange, open, onToggle, onClose }) {
+export function TimePicker({ hour, minute, onChange, open, onToggle, onClose, t }) {
   const selectPreset = (preset) => {
     onChange(preset);
     onClose();
   };
 
   return (
-    <section className="time-picker" aria-label="목표 종료 시각">
-      <p className="time-picker__label">목표 종료 시각</p>
+    <section className="time-picker" aria-label={t("targetFinish")}>
+      <p className="time-picker__label">{t("targetFinish")}</p>
       <button className="time-picker__trigger" type="button" onClick={onToggle} aria-expanded={open}>
         <strong>{formatTime(hour, minute)}</strong>
-        <span>선택</span>
+        <span>{t("select")}</span>
       </button>
       {open && (
-        <div className="time-picker__panel" role="dialog" aria-label="목표 종료 시각 선택">
+        <div className="time-picker__panel" role="dialog" aria-label={t("targetFinish")}>
           <div className="time-picker__presets">
             {PRESETS.map((preset) => {
               const selected = preset.hour === hour && preset.minute === minute;
@@ -34,7 +34,7 @@ export function TimePicker({ hour, minute, onChange, open, onToggle, onClose }) 
           </div>
           <div className="time-picker__columns">
             <div>
-              <p>시</p>
+              <p>{t("hour")}</p>
               <div className="time-picker__grid time-picker__grid--hours">
                 {HOURS.map((candidate) => (
                   <button className={candidate === hour ? "is-selected" : ""} type="button" key={candidate} onClick={() => onChange({ hour: candidate, minute })}>
@@ -44,7 +44,7 @@ export function TimePicker({ hour, minute, onChange, open, onToggle, onClose }) 
               </div>
             </div>
             <div>
-              <p>분</p>
+              <p>{t("minute")}</p>
               <div className="time-picker__grid time-picker__grid--minutes">
                 {MINUTES.map((candidate) => (
                   <button className={candidate === minute ? "is-selected" : ""} type="button" key={candidate} onClick={() => onChange({ hour, minute: candidate })}>
@@ -54,7 +54,7 @@ export function TimePicker({ hour, minute, onChange, open, onToggle, onClose }) 
               </div>
             </div>
           </div>
-          <button className="time-picker__close" type="button" onClick={onClose}>적용</button>
+          <button className="time-picker__close" type="button" onClick={onClose}>{t("apply")}</button>
         </div>
       )}
     </section>

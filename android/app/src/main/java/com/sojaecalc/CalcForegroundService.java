@@ -13,6 +13,7 @@ import android.os.IBinder;
 import android.os.Looper;
 
 import java.util.Calendar;
+import java.util.Locale;
 
 public final class CalcForegroundService extends Service {
     private static final String CHANNEL_ID = "sojae_calc_status";
@@ -21,6 +22,7 @@ public final class CalcForegroundService extends Service {
     private static final int DEFAULT_ALARM_THRESHOLD = 100;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean alarmFired;
+    private String channelLanguage = "";
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
             updateNotification();
@@ -28,7 +30,7 @@ public final class CalcForegroundService extends Service {
         }
     };
 
-    public static void updateConfig(Context context, int targetHour, int targetMinute, double pitchSeconds, double checkMinutes, boolean alarmOn, int alarmThreshold) {
+    public static void updateConfig(Context context, int targetHour, int targetMinute, double pitchSeconds, double checkMinutes, boolean alarmOn, int alarmThreshold, String language) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt("targetHour", Math.max(0, Math.min(23, targetHour)))
             .putInt("targetMinute", Math.max(0, Math.min(59, targetMinute)))
@@ -36,13 +38,19 @@ public final class CalcForegroundService extends Service {
             .putFloat("checkMinutes", (float) Math.max(0, checkMinutes))
             .putBoolean("alarmOn", alarmOn)
             .putInt("alarmThreshold", Math.max(1, Math.min(1_000_000, alarmThreshold)))
+            .putString("language", "en".equals(language) ? "en" : "ko")
             .apply();
     }
 
     @Override public void onCreate() {
         super.onCreate();
-        createChannel();
-        startForeground(NOTIFICATION_ID, buildNotification("계산 대기 중", "앱에서 목표 종료 시각을 설정하세요."));
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        ensureChannel(prefs);
+        boolean english = isEnglish(prefs);
+        startForeground(NOTIFICATION_ID, buildNotification(
+            english ? "Waiting for calculation" : "계산 대기 중",
+            english ? "Set the target finish time in the app." : "앱에서 목표 종료 시각을 설정하세요."
+        ));
         handler.post(ticker);
     }
 
@@ -52,6 +60,7 @@ public final class CalcForegroundService extends Service {
 
     private void updateNotification() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        ensureChannel(prefs);
         Calendar now = Calendar.getInstance();
         Calendar target = (Calendar) now.clone();
         target.set(Calendar.HOUR_OF_DAY, prefs.getInt("targetHour", 18));
@@ -65,9 +74,14 @@ public final class CalcForegroundService extends Service {
         int required = Math.max(0, (int) Math.floor(((target.getTimeInMillis() - now.getTimeInMillis()) / 1000.0 - checkSeconds) / pitch));
         int alarmThreshold = Math.max(1, prefs.getInt("alarmThreshold", DEFAULT_ALARM_THRESHOLD));
         boolean warning = prefs.getBoolean("alarmOn", false) && required > 0 && required <= alarmThreshold;
+        boolean english = isEnglish(prefs);
         if (!warning) alarmFired = false;
-        String title = warning ? "잔량 최종 확인 필요" : "필요 소재 수 : " + required + "본";
-        String body = warning ? "목표 종료까지 약 " + required + "본 남았습니다." : "목표 종료 시각까지 장입할 소재 수";
+        String title = warning
+            ? (english ? "Final material check required" : "잔량 최종 확인 필요")
+            : (english ? "Required charges: " + required : "필요 소재 수 : " + required + "본");
+        String body = warning
+            ? (english ? "About " + required + " charges remain until the target finish time." : "목표 종료까지 약 " + required + "본 남았습니다.")
+            : (english ? "Charges to load until the target finish time" : "목표 종료 시각까지 장입할 소재 수");
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(title, body));
         if (warning && !alarmFired) {
@@ -88,10 +102,27 @@ public final class CalcForegroundService extends Service {
     }
 
     private void createChannel() {
-        NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "소재 잔량 계산기", NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("필요 소재 수 실시간 표시 및 잔량 확인 알림");
+        boolean english = isEnglish(getSharedPreferences(PREFS, MODE_PRIVATE));
+        NotificationChannel channel = new NotificationChannel(
+            CHANNEL_ID,
+            english ? "Steel Charge Calculator" : "소재 잔량 계산기",
+            NotificationManager.IMPORTANCE_LOW
+        );
+        channel.setDescription(english ? "Live required-charge display and material check alerts" : "필요 소재 수 실시간 표시 및 잔량 확인 알림");
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.createNotificationChannel(channel);
+    }
+
+    private void ensureChannel(SharedPreferences prefs) {
+        String language = isEnglish(prefs) ? "en" : "ko";
+        if (language.equals(channelLanguage)) return;
+        channelLanguage = language;
+        createChannel();
+    }
+
+    private boolean isEnglish(SharedPreferences prefs) {
+        String fallback = Locale.getDefault().getLanguage().equals("ko") ? "ko" : "en";
+        return "en".equals(prefs.getString("language", fallback));
     }
 
     private void vibrate() {

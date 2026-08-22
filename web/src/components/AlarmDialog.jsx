@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { formatNumber, formatTime } from "../domain/format.js";
 
-export function AlarmDialog({ alert, onConfirm }) {
+export function AlarmDialog({ alert, language, onConfirm, t }) {
   const confirmButton = useRef(null);
 
   useEffect(() => {
@@ -11,17 +11,19 @@ export function AlarmDialog({ alert, onConfirm }) {
   return (
     <div className="alarm-dialog-backdrop" role="presentation">
       <section className="alarm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="alarm-dialog-title" aria-describedby="alarm-dialog-description">
-        <p className="alarm-dialog__eyebrow">잔량 최종 확인</p>
-        <h2 id="alarm-dialog-title">알림 기준에 도달했습니다</h2>
+        <p className="alarm-dialog__eyebrow">{t("alertEyebrow")}</p>
+        <h2 id="alarm-dialog-title">{t("alertTitle")}</h2>
         <p id="alarm-dialog-description">
-          목표 종료 시각 <strong>{formatTime(alert.targetAt.getHours(), alert.targetAt.getMinutes())}</strong>까지
-          필요한 소재 수가 <strong>{formatNumber(alert.quantity)}본</strong>입니다.
+          {t("alertDescription", {
+            time: formatTime(alert.targetAt.getHours(), alert.targetAt.getMinutes()),
+            quantity: formatNumber(alert.quantity, language),
+          })}
         </p>
         <dl className="alarm-dialog__summary">
-          <div><dt>설정 기준</dt><dd>{formatNumber(alert.threshold)}본 이하</dd></div>
-          <div><dt>현재 필요 소재 수</dt><dd>{formatNumber(alert.quantity)}본</dd></div>
+          <div><dt>{t("configuredThreshold")}</dt><dd>{formatNumber(alert.threshold, language)} {t("chargesOrLess")}</dd></div>
+          <div><dt>{t("currentRequiredCharges")}</dt><dd>{formatNumber(alert.quantity, language)} {t("charges")}</dd></div>
         </dl>
-        <button ref={confirmButton} type="button" onClick={onConfirm}>확인</button>
+        <button ref={confirmButton} type="button" onClick={onConfirm}>{t("confirm")}</button>
       </section>
     </div>
   );

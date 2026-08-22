@@ -292,3 +292,28 @@ scripts/             # 웹 자산 동기화 및 검증
 - GitHub Pages 새 주소 `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`에서 수동 재배포 워크플로 `32545830437`이 성공했다. 새 페이지의 HTTP 200, canonical, JSON-LD, robots.txt, sitemap.xml을 확인했다.
 - v0.1.5 Release와 HTML·APK·EXE 자산은 새 저장소 URL에서 유지되는 것을 확인했다. 기존 파일명은 현 릴리스 호환성을 위해 유지하며, 다음 기능 릴리스 때 새 프로젝트 명칭 파일명으로 전환한다.
 - 영어 오프라인 안내는 특정 파일명 대신 단일 `.html` 다운로드를 안내하도록 조정했고, 영어 디자인 문서는 실제 한국어 동적 제목과 프로젝트 영어 이름을 구분해 설명한다.
+
+## 2026-08-22 - v0.1.6 한·영 동작 화면 및 언어 선택
+
+### 반영 내용
+
+- `web/src/domain/i18n.js`에 한·영 문구와 시스템 언어 판별을 분리했다. 기본은 기기의 첫 번째 언어가 한국어면 한국어, 그 밖에는 영어이며, 화면 하단의 `언어 / Language` 선택에서 시스템 기본·한국어·English를 고정할 수 있다. 선택값은 로컬 저장소에만 보관한다.
+- 화면 문구, 단위, 브라우저 탭 제목, Windows EXE 창 제목, 브라우저 알림 모달·시스템 알림을 선택 언어에 맞췄다. Android는 WebView가 전달한 선택 언어로 포그라운드 알림과 알림 채널 이름·설명을 표시한다.
+- 한·영 언어 선택 기능은 `LanguageSelector.jsx`, 번역은 `i18n.js`, 시간·숫자 형식은 `format.js`로 분리했다. 기존 계산식과 목표 시각의 5분 단위 선택은 변경하지 않았다.
+- README 첫 화면에 실제 단일 HTML을 Chrome으로 렌더링한 한국어·영어 PC 캡처를 추가했고, 디자인 기획서와 오프라인 안내에도 언어 동작을 기록했다.
+- 새 기능 릴리스부터 단일 HTML·APK·EXE의 파일명을 `semi-finished-steel-charge-calculator`로 전환했다. Android/Windows 내부 앱 식별자는 기존 설치본 업데이트 호환성을 위해 유지했다.
+- 440px 이하에서는 긴 한·영 문구가 겹치지 않도록 잔여 시간과 종료 예정 시간을 세로로 배치한다.
+
+### 검증 결과
+
+- 웹 단위 테스트: 계산·알림 5개와 언어 우선순위·시스템 언어 판별·번역 형식 3개, 총 8개 PASS.
+- Sites 정적 배포 테스트: 4개 PASS. 웹 프로덕션 빌드 PASS.
+- 단일 HTML: 외부 `assets/` 참조 없음, 인라인 모듈 스크립트 컴파일 PASS, Chrome `file://`에서 한국어·영어 PC 화면을 실제 렌더링하고 README 캡처로 반영했다.
+- 모바일: Chrome headless 500px 폭에서 영어 모바일 레이아웃 렌더링을 확인했다. 390px 헤드리스 캡처는 Chrome의 최소 창 폭 처리 때문에 이미지가 잘렸으므로, 실제 Android 기기에서 한·영 390px급 화면을 추가 확인해야 한다.
+- Android: v0.1.6(versionCode 6) `:app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL. Android 내장 `index.html`과 웹 빌드 `index.html` SHA-256 일치.
+- Windows: v0.1.6 `npm run dist:win` PASS. 패키지의 `resources/web/index.html`과 웹 빌드 `index.html` SHA-256 일치.
+
+### 남은 검증
+
+- 새 APK를 실제 Android 기기에 설치해 시스템 언어 자동 전환·하단 수동 전환·포그라운드 알림 언어를 확인해야 한다.
+- 새 EXE를 실제 Windows에서 실행해 시스템 언어 자동 전환·수동 전환 뒤 창 제목과 최소화 경고 복원을 확인해야 한다.

@@ -1,4 +1,4 @@
-# Design specification v0.1
+# Design specification v0.2
 
 ## Purpose
 
@@ -29,9 +29,16 @@ On desktop, the headings, section numbers, and rules share an alignment line. On
 
 ## Dynamic title
 
-- The Korean UI currently uses `필요 소재 수 : {quantity}본 | 소재 잔량 계산기`; its English project name is Semi-Finished Steel Charge Calculator.
+- Korean uses `필요 소재 수 : {quantity}본 | 소재 잔량 계산기`; English uses `Required charges: {quantity} | Steel Charge Calculator`.
 - The web app updates the browser-tab title and recalculates when it becomes visible again.
 - The Windows EXE updates its window title and continues calculating while minimized.
+
+## Language
+
+- The default follows the device's first system language: Korean (`ko`) selects Korean; every other language selects English.
+- The footer selector offers System default, Korean, and English. Its choice stays only in that device's local storage.
+- Browser-tab titles, Windows EXE window titles, and Android foreground notifications use the same selected language as the screen.
+- Numeric and duration labels follow the selected language, while the calculation and 24-hour time selection stay unchanged.
 
 ## Alert settings
 

@@ -11,7 +11,7 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
-    public void updateConfig(int targetHour, int targetMinute, double pitchSeconds, double checkMinutes, boolean alarmOn, int alarmThreshold) {
-        CalcForegroundService.updateConfig(appContext, targetHour, targetMinute, pitchSeconds, checkMinutes, alarmOn, alarmThreshold);
+    public void updateConfig(int targetHour, int targetMinute, double pitchSeconds, double checkMinutes, boolean alarmOn, int alarmThreshold, String language) {
+        CalcForegroundService.updateConfig(appContext, targetHour, targetMinute, pitchSeconds, checkMinutes, alarmOn, alarmThreshold, language);
     }
 }

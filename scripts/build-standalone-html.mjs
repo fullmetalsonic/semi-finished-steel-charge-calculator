@@ -10,7 +10,7 @@ const releaseVersion = process.env.RELEASE_VERSION ?? desktopPackage.version;
 if (!/^\d+\.\d+\.\d+$/.test(releaseVersion)) {
   throw new Error("RELEASE_VERSION must use the major.minor.patch format.");
 }
-const output = resolve(releaseDirectory, `sojae-remaining-calculator-v${releaseVersion}.html`);
+const output = resolve(releaseDirectory, `semi-finished-steel-charge-calculator-v${releaseVersion}.html`);
 const index = await readFile(resolve(client, "index.html"), "utf8");
 
 const stylesheetTag = index.match(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/);

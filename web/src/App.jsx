@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { calculateRemaining, calculateRequired, normalizeAlarmThreshold } from "./domain/calculator.js";
 import { formatClock, formatDuration, formatNumber, formatTime } from "./domain/format.js";
+import { createTranslator, resolveLanguage } from "./domain/i18n.js";
 import { useStoredState } from "./hooks/useStoredState.js";
 import { useAlarmAlert } from "./hooks/useAlarmAlert.js";
 import { AlarmDialog } from "./components/AlarmDialog.jsx";
@@ -9,6 +10,7 @@ import { AlarmSettings } from "./components/AlarmSettings.jsx";
 import { NumberField } from "./components/NumberField.jsx";
 import { SectionHeading } from "./components/SectionHeading.jsx";
 import { TimePicker } from "./components/TimePicker.jsx";
+import { LanguageSelector } from "./components/LanguageSelector.jsx";
 
 const INITIAL_STATE = {
   pitchSeconds: "88",
@@ -18,6 +20,7 @@ const INITIAL_STATE = {
   targetMinute: 25,
   alarmOn: false,
   alarmThreshold: "100",
+  languageMode: "auto",
   acknowledgedAlarmCycle: null,
 };
 
@@ -32,6 +35,8 @@ export function App() {
   const [now, setNow] = useState(() => new Date());
   const [pickerOpen, setPickerOpen] = useState(false);
   const [alarmNotice, setAlarmNotice] = useState("");
+  const language = resolveLanguage(settings.languageMode);
+  const t = useMemo(() => createTranslator(language), [language]);
   const alarmThreshold = normalizeAlarmThreshold(settings.alarmThreshold);
 
   useEffect(() => {
@@ -72,11 +77,15 @@ export function App() {
   }), [settings.checkMinutes, settings.pitchSeconds, settings.targetHour, settings.targetMinute, now]);
 
   useEffect(() => {
-    const quantityText = required ? formatNumber(required.quantity) : "—";
-    const title = `필요 소재 수 : ${quantityText}본 | 소재 잔량 계산기`;
+    const quantityText = required ? formatNumber(required.quantity, language) : "—";
+    const title = t("dynamicTitle", { quantity: quantityText });
     document.title = title;
     window.desktopBridge?.setWindowTitle?.(title);
-  }, [required]);
+  }, [required, t]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   useEffect(() => {
     window.AndroidBridge?.updateConfig?.(
@@ -86,22 +95,26 @@ export function App() {
       Number(settings.checkMinutes),
       Boolean(settings.alarmOn),
       alarmThreshold,
+      language,
     );
-  }, [alarmThreshold, settings.alarmOn, settings.checkMinutes, settings.pitchSeconds, settings.targetHour, settings.targetMinute]);
+  }, [alarmThreshold, language, settings.alarmOn, settings.checkMinutes, settings.pitchSeconds, settings.targetHour, settings.targetMinute]);
 
   const raiseAlarm = useCallback((alert) => {
-    const message = `목표 종료까지 약 ${formatNumber(alert.quantity)}본 남았습니다. (기준 ${formatNumber(alert.threshold)}본 이하)`;
+    const message = t("alarmNotice", {
+      quantity: formatNumber(alert.quantity, language),
+      threshold: formatNumber(alert.threshold, language),
+    });
     setSettings((current) => ({ ...current, acknowledgedAlarmCycle: alert.cycleId }));
     setAlarmNotice(message);
     window.desktopBridge?.raiseAlarm?.();
     if ("Notification" in window && Notification.permission === "granted") {
-      const notification = new Notification("잔량 최종 확인 필요", { body: message });
+      const notification = new Notification(t("notificationTitle"), { body: message });
       notification.onclick = () => {
         window.focus();
         window.desktopBridge?.raiseAlarm?.();
       };
     }
-  }, [setSettings]);
+  }, [language, setSettings, t]);
 
   const { activeAlert, dismissAlert } = useAlarmAlert({
     alarmOn: settings.alarmOn,
@@ -129,40 +142,40 @@ export function App() {
     <div className="app-shell">
       <header className="app-header">
         <div>
-          <h1>소재 잔량 계산기</h1>
-          <p>작업 종료 시각 기준 장입량 계산 · 모든 계산은 이 기기에서 처리</p>
+          <h1>{t("appTitle")}</h1>
+          <p>{t("appSubtitle")}</p>
         </div>
-        <div className="app-clock" aria-label="현재 시각">{formatClock(now)}</div>
+        <div className="app-clock" aria-label={t("clockLabel")}>{formatClock(now, language)}</div>
       </header>
 
       <main className="app-main">
         <div className="calculator-grid">
           <section className="work-section work-section--settings" aria-labelledby="settings-title">
-            <SectionHeading id="settings-title" number="1" tone="amber" title="기준 설정" />
+            <SectionHeading id="settings-title" number="1" tone="amber" title={t("setup")} />
             <div className="section-content">
-              <NumberField id="pitch" label="Pitch" value={settings.pitchSeconds} onChange={update("pitchSeconds")} unit="초" min={1} />
-              <NumberField id="check" label="추가 점검" value={settings.checkMinutes} onChange={update("checkMinutes")} unit="분" min={0} />
+              <NumberField id="pitch" label={t("pitch")} value={settings.pitchSeconds} onChange={update("pitchSeconds")} unit={t("seconds")} min={1} />
+              <NumberField id="check" label={t("extraInspection")} value={settings.checkMinutes} onChange={update("checkMinutes")} unit={t("minutes")} min={0} />
             </div>
           </section>
 
           <section className="work-section work-section--current" aria-labelledby="remaining-title">
-            <SectionHeading id="remaining-title" number="2" tone="blue" title="잔량 및 종료 예정 시간" />
+            <SectionHeading id="remaining-title" number="2" tone="blue" title={t("remainingAndFinish")} />
             <div className="section-content">
-              <NumberField id="remaining" label="잔량" value={settings.remainingQuantity} onChange={update("remainingQuantity")} unit="본" min={0} emphasized />
+              <NumberField id="remaining" label={t("remaining")} value={settings.remainingQuantity} onChange={update("remainingQuantity")} unit={t("charges")} min={0} emphasized />
               <hr className="divider" />
               <div className="paired-metrics">
-                <Metric label="잔여 시간" value={remaining ? formatDuration(remaining.hours, remaining.minutes) : "—"} tone="blue" helper="잔량 입력 기준" />
-                <Metric label="종료 예정 시간" value={remaining ? formatClock(remaining.endAt) : "—"} tone="red" helper="현재 시각 기준" />
+                <Metric label={t("remainingTime")} value={remaining ? formatDuration(remaining.hours, remaining.minutes, language) : "—"} tone="blue" helper={t("basedOnRemaining")} />
+                <Metric label={t("expectedFinish")} value={remaining ? formatClock(remaining.endAt, language) : "—"} tone="red" helper={t("basedOnCurrentTime")} />
               </div>
             </div>
           </section>
 
           <section className="work-section work-section--target" aria-labelledby="target-title">
-            <SectionHeading id="target-title" number="3" tone="green" title="목표 종료까지 장입할 소재" />
+            <SectionHeading id="target-title" number="3" tone="green" title={t("targetCharge")} />
             <div className="section-content">
-              <TimePicker hour={settings.targetHour} minute={settings.targetMinute} onChange={setTarget} open={pickerOpen} onToggle={() => setPickerOpen((open) => !open)} onClose={() => setPickerOpen(false)} />
-              <Metric label="필요 소재 수" value={required ? formatNumber(required.quantity) : "—"} unit="본" tone="green" large />
-              <Metric label="추가 생산량" value={required ? formatNumber(required.tons) : "—"} unit="ton" tone="green" helper="1본 = 1.8ton" />
+              <TimePicker hour={settings.targetHour} minute={settings.targetMinute} onChange={setTarget} open={pickerOpen} onToggle={() => setPickerOpen((open) => !open)} onClose={() => setPickerOpen(false)} t={t} />
+              <Metric label={t("requiredCharges")} value={required ? formatNumber(required.quantity, language) : "—"} unit={t("charges")} tone="green" large />
+              <Metric label={t("additionalProduction")} value={required ? formatNumber(required.tons, language) : "—"} unit="ton" tone="green" helper={t("productionRate")} />
             </div>
           </section>
         </div>
@@ -172,11 +185,15 @@ export function App() {
           threshold={settings.alarmThreshold}
           onToggle={toggleAlarm}
           onThresholdChange={update("alarmThreshold")}
+          t={t}
         />
         {alarmNotice && <p className="alarm-notice" role="status">{alarmNotice}</p>}
-        <footer className="app-footer">목표 종료 시각은 5분 단위로 선택할 수 있습니다. 빠른 선택: {formatTime(6, 25)}, {formatTime(18, 25)}</footer>
+        <footer className="app-footer">
+          <LanguageSelector mode={settings.languageMode} onChange={update("languageMode")} t={t} />
+          <p>{t("footerHint", { first: formatTime(6, 25), second: formatTime(18, 25) })}</p>
+        </footer>
       </main>
-      {activeAlert && <AlarmDialog alert={activeAlert} onConfirm={confirmAlarm} />}
+      {activeAlert && <AlarmDialog alert={activeAlert} language={language} onConfirm={confirmAlarm} t={t} />}
     </div>
   );
 }

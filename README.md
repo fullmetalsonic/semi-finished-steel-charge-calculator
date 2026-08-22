@@ -18,6 +18,20 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 - 반응형 웹, Android APK, Windows EXE / Responsive web app, Android APK, and Windows EXE
 - 단일 HTML 오프라인 실행 / Standalone offline HTML execution
 
+## 언어와 화면 / Language and screenshots
+
+기본값은 기기의 시스템 언어를 따른다. 하단의 **언어 / Language** 선택에서 한국어 또는 English로 고정할 수 있으며, 선택값은 이 기기에만 저장된다. 브라우저 탭·Windows EXE 창 제목·Android 포그라운드 알림도 선택한 언어를 따른다.
+
+By default, the app follows the device's system language. Use the **언어 / Language** selector in the footer to lock Korean or English; the choice is stored only on that device. Browser tabs, the Windows EXE title, and Android foreground notifications use the selected language too.
+
+### 한국어 화면 / Korean UI
+
+![Korean Steel Charge Calculator screen](docs/images/dashboard-ko.png)
+
+### English screen / 영어 UI
+
+![English Steel Charge Calculator screen](docs/images/dashboard-en.png)
+
 ## 문서 / Documentation
 
 | 한국어 | English |
