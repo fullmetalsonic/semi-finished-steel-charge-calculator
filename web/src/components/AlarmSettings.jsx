@@ -1,4 +1,5 @@
 import { normalizeAlarmThreshold } from "../domain/calculator.js";
+import { ToggleSwitch } from "./ToggleSwitch.jsx";
 
 export function AlarmSettings({ alarmOn, threshold, onToggle, onThresholdChange, t }) {
   const commitThreshold = () => onThresholdChange(String(normalizeAlarmThreshold(threshold)));
@@ -26,9 +27,10 @@ export function AlarmSettings({ alarmOn, threshold, onToggle, onThresholdChange,
             <span>{t("chargesOrLess")}</span>
           </span>
         </label>
-        <button className={alarmOn ? "is-on" : ""} type="button" aria-pressed={alarmOn} onClick={onToggle}>
-          {alarmOn ? t("alarmOn") : t("alarmOff")}
-        </button>
+        <div className="alarm-settings__toggle">
+          <span>{t("alarmToggleLabel")}</span>
+          <ToggleSwitch checked={alarmOn} label={t("alarmToggleLabel")} onChange={onToggle} />
+        </div>
       </div>
     </section>
   );

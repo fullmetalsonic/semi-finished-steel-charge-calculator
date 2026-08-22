@@ -324,3 +324,23 @@ scripts/             # 웹 자산 동기화 및 검증
 - GitHub Pages: `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`. 커밋 `3ff29f5`의 Pages 배포 실행 `32546549412` 성공을 확인했고, 실제 배포 번들에 한국어·영어·`System default` 문구가 포함됨을 확인했다.
 - 배포 파일: `semi-finished-steel-charge-calculator-v0.1.6.html`, `semi-finished-steel-charge-calculator-v0.1.6.apk`, `semi-finished-steel-charge-calculator-setup-v0.1.6.exe`.
 - GitHub Release에서 다시 내려받아 확인한 SHA-256: HTML `685D4D2FD25C63830E2ED51BD376D9C40BE11931EDB128367C0C1DE86A9F1C2B`, APK `629BD5D6F43DAE4D4651B742821B5627A95E3BBFD040BD14B9EB54D060A9CF32`, EXE `D35676200498C1130936BF1DD60374E42B4746E12FF47325704A68E5F2039724`.
+
+## 2026-08-22 - v0.1.7 휴대폰 알림 토글 연동
+
+### 원인과 수정
+
+- 기존 Android `MainActivity`가 앱을 열 때마다 `CalcForegroundService`를 시작했다. 이 서비스는 Android 규칙상 포그라운드 상태를 유지하기 위해 알림창에 계속 표시되므로, 화면의 `알림 꺼짐`은 경고 조건만 끄고 상태 알림은 남기는 불일치가 있었다.
+- `CalcForegroundService.updateConfig`가 `alarmOn`을 직접 반영하도록 바꿨다. 켜면 포그라운드 서비스를 시작하고, 끄면 서비스를 중지한 뒤 같은 ID의 알림도 명시적으로 취소한다. 서비스 종료 시에도 알림을 다시 취소한다.
+- 앱 시작 시 서비스·알림 권한을 자동 요청하지 않도록 `MainActivity`의 자동 시작을 제거했다. 사용자가 토글을 켜는 순간에만 Android 알림 권한을 요청하고 서비스를 시작한다.
+- 문구형 `알림 켜짐/꺼짐` 버튼을 `휴대폰 알림` 레이블의 스위치로 바꿨다. 회색·왼쪽은 꺼짐, 초록·오른쪽은 켜짐이다. `ToggleSwitch.jsx`로 분리했고 키보드·스크린리더용 `role=switch`, `aria-checked`도 적용했다.
+
+### 검증 결과
+
+- 웹 단위 테스트 8개 PASS, Sites 테스트 4개 PASS, 웹 프로덕션 빌드 PASS.
+- Chrome `file://` PC 렌더링에서 토글의 꺼짐 상태·설명 문구를 확인했다.
+- Android v0.1.7(versionCode 7) `:app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL. Android 내장 웹 `index.html`과 웹 빌드 해시 일치.
+- Windows v0.1.7 `npm run dist:win` PASS. Windows 패키지의 내장 웹 `index.html`과 웹 빌드 해시 일치.
+
+### 남은 검증
+
+- 실제 Android 기기에서 이전 버전의 지속 알림이 새 APK 설치·앱 실행 뒤 토글 꺼짐으로 즉시 사라지는지, 켜면 다시 나타나는지 확인해야 한다. Android 시스템이 포그라운드 서비스 중지 직후 알림을 제거하는 실제 화면 검증은 이 환경에서 할 수 없다.

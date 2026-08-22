@@ -1,12 +1,8 @@
 package com.sojaecalc;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.pm.ApplicationInfo;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Gravity;
@@ -56,26 +52,8 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
-        webView.addJavascriptInterface(new AndroidBridge(getApplicationContext()), "AndroidBridge");
+        webView.addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
         webView.loadUrl(APP_ASSET_URL);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 100);
-        } else {
-            startCalculatorService();
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 100) startCalculatorService();
-    }
-
-    private void startCalculatorService() {
-        Intent intent = new Intent(this, CalcForegroundService.class);
-        startForegroundService(intent);
     }
 
     private void showLoadError() {

@@ -127,7 +127,10 @@ export function App() {
   const update = (field) => (value) => setSettings((current) => ({ ...current, [field]: value }));
   const setTarget = ({ hour, minute }) => setSettings((current) => ({ ...current, targetHour: hour, targetMinute: minute }));
   const toggleAlarm = () => {
-    if (!settings.alarmOn) requestNotificationPermission();
+    if (!settings.alarmOn) {
+      requestNotificationPermission();
+      window.AndroidBridge?.requestNotificationPermission?.();
+    }
     if (settings.alarmOn) window.desktopBridge?.clearAlarmAttention?.();
     setSettings((current) => ({ ...current, alarmOn: !current.alarmOn }));
     setAlarmNotice("");

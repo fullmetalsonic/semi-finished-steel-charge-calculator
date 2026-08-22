@@ -43,9 +43,9 @@ On desktop, the headings, section numbers, and rules share an alignment line. On
 ## Alert settings
 
 - Keep alerts separate from the three calculation sections as one supporting row under the results.
-- Only expose a numeric threshold and an on/off switch. The default threshold is `100` charges and the minimum is `1`.
+- Only expose a numeric threshold and a `Phone alert` toggle. The default threshold is `100` charges and the minimum is `1`. Gray with the thumb on the left means off; green with the thumb on the right means on, so the state is not confused with a text-button action.
 - On desktop and tablet, explanation stays left and input/toggle stay right. On phones, controls appear below the explanation.
-- When the required charge quantity reaches the threshold with alerts on, use the browser or Android foreground notification alert state. Turning on alerts below the threshold alerts immediately.
+- Only start the Android foreground service while alerts are on, so its status and alert appear in the phone notification drawer. Turning on alerts below the threshold alerts immediately. Turning alerts off stops the service and immediately removes its status and alert notifications.
 - The Windows EXE shows an in-app modal and requests window restore, focus, and taskbar flashing when the threshold is reached. Confirming the modal stops flashing.
 - The modal contains only the target finish time, configured threshold, and current required charge quantity.
 

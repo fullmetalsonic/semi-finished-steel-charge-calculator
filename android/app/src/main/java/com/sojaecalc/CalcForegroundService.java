@@ -40,6 +40,15 @@ public final class CalcForegroundService extends Service {
             .putInt("alarmThreshold", Math.max(1, Math.min(1_000_000, alarmThreshold)))
             .putString("language", "en".equals(language) ? "en" : "ko")
             .apply();
+
+        Intent serviceIntent = new Intent(context, CalcForegroundService.class);
+        if (alarmOn) {
+            context.startForegroundService(serviceIntent);
+        } else {
+            context.stopService(serviceIntent);
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (manager != null) manager.cancel(NOTIFICATION_ID);
+        }
     }
 
     @Override public void onCreate() {
@@ -56,7 +65,13 @@ public final class CalcForegroundService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
     @Override public IBinder onBind(Intent intent) { return null; }
-    @Override public void onDestroy() { handler.removeCallbacks(ticker); super.onDestroy(); }
+    @Override public void onDestroy() {
+        handler.removeCallbacks(ticker);
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) manager.cancel(NOTIFICATION_ID);
+        super.onDestroy();
+    }
 
     private void updateNotification() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
