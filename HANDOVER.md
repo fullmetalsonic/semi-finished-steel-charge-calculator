@@ -253,3 +253,9 @@ scripts/             # 웹 자산 동기화 및 검증
 - 실제 Chrome headless `file://` 비교 검증 결과: v0.1.3은 `app-shell` 미렌더링, v0.1.4는 `app-shell`·`필요 소재 수` 렌더링 확인. v0.1.4 HTML에는 외부 `assets/` 참조가 없고 ZIP에는 HTML 하나만 포함된다.
 - `npm run test:unit` 5개 PASS, `npm run test:sites` 4개 PASS, 인라인 모듈 JavaScript 구문 검사 PASS. v0.1.4 HTML·ZIP의 최종 해시와 GitHub Release 주소는 업로드 완료 뒤 이어서 기록한다.
 - 검증 화면에서 1440px 폭의 `잔여 시간` 값이 줄바꿈되는 기존 UI 문제를 별도로 발견했다. 이번 오프라인 빈 화면 수정 범위에는 포함하지 않았으며, 다음 UI 보완 시 재현·수정한다.
+
+## 2026-08-22 - v0.1.4 오프라인 패키지 공개 완료
+
+- 공개 Release: `https://github.com/fullmetalsonic/sojae-remaining-calculator/releases/tag/v0.1.4`.
+- 배포 파일: `sojae-remaining-calculator-v0.1.4.html` (217,545 bytes, SHA-256 `827855B32D441EB9031AEC526BD3740AA4549566EE9540BE0094A86AA37626F4`), `sojae-remaining-calculator-v0.1.4-offline.zip` (67,748 bytes, SHA-256 `0247259178FE2420F0A8EFA5CE8CE1FD82F70893BB5CBC32BC09B0D78C3D927B`).
+- v0.1.4에는 오프라인 HTML·ZIP만 포함한다. Android Debug APK와 Windows EXE는 코드 변경이 없으므로 v0.1.3 Release를 유지하며, README와 v0.1.4 Release 설명에 이를 명시했다.
