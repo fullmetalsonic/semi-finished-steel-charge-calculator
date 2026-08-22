@@ -149,7 +149,7 @@ export function App() {
       <main className="app-main">
         <div className="calculator-grid">
           <section className="work-section work-section--settings" aria-labelledby="settings-title">
-            <SectionHeading id="settings-title" number="1" title={t("setup")} />
+            <SectionHeading id="settings-title" number="1" tone="amber" title={t("setup")} />
             <div className="section-content">
               <NumberField id="pitch" label={t("pitch")} value={settings.pitchSeconds} onChange={update("pitchSeconds")} unit={t("seconds")} min={1} />
               <NumberField id="check" label={t("extraInspection")} value={settings.checkMinutes} onChange={update("checkMinutes")} unit={t("minutes")} min={0} />
@@ -157,19 +157,19 @@ export function App() {
           </section>
 
           <section className="work-section work-section--current" aria-labelledby="remaining-title">
-            <SectionHeading id="remaining-title" number="2" title={t("remainingAndFinish")} />
+            <SectionHeading id="remaining-title" number="2" tone="blue" title={t("remainingAndFinish")} />
             <div className="section-content">
               <NumberField id="remaining" label={t("remaining")} value={settings.remainingQuantity} onChange={update("remainingQuantity")} unit={t("charges")} min={0} emphasized />
               <hr className="divider" />
               <div className="paired-metrics">
-                <Metric label={t("remainingTime")} value={remaining ? formatTime(remaining.hours, remaining.minutes) : "—"} />
-                <Metric label={t("expectedFinish")} value={remaining ? formatClock(remaining.endAt, language) : "—"} />
+                <Metric label={t("remainingTime")} value={remaining ? formatTime(remaining.hours, remaining.minutes) : "—"} tone="blue" />
+                <Metric label={t("expectedFinish")} value={remaining ? formatClock(remaining.endAt, language) : "—"} tone="amber" />
               </div>
             </div>
           </section>
 
           <section className="work-section work-section--target" aria-labelledby="target-title">
-            <SectionHeading id="target-title" number="3" title={t("targetCharge")} />
+            <SectionHeading id="target-title" number="3" tone="green" title={t("targetCharge")} />
             <div className="section-content">
               <TimePicker hour={settings.targetHour} minute={settings.targetMinute} onChange={setTarget} open={pickerOpen} onToggle={() => setPickerOpen((open) => !open)} onClose={() => setPickerOpen(false)} t={t} />
               <Metric label={t("requiredCharges")} value={required ? formatNumber(required.quantity, language) : "—"} unit={t("charges")} tone="green" large />

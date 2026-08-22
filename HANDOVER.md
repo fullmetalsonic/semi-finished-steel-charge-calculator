@@ -426,3 +426,21 @@ scripts/             # 웹 자산 동기화 및 검증
 - Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.9`. 단일 HTML·Android Debug APK·Windows 설치 EXE를 업로드했고, GitHub가 보고한 세 자산의 SHA-256 digest가 위의 로컬 SHA-256과 각각 일치한다.
 - GitHub Pages 배포 실행 `32549871615`이 성공했다. 공개 주소 `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`에서 HTTP 200과 새 JavaScript 번들 참조를 확인했다.
 - `fullmetalsonic@posco.com`으로 단일 HTML `semi-finished-steel-charge-calculator-v0.1.9.html`을 첨부해 Outlook 메일을 발송했다. 본문에는 README의 한·영 소개, 사용 방법, 기능, 배포 링크, v0.1.9 변경 사항을 포함했다.
+
+## 2026-08-22 - v0.1.10 색상 위계 보정 릴리스 준비
+
+### 반영 내용
+
+- v0.1.9의 중성 화면을 유지하되, 순검정에 가까운 기본 글자색을 푸른 기가 약한 진회색으로 바꿨다.
+- 기준 설정·잔량 및 종료 예정·목표 종료까지 장입할 소재에 각각 낮은 채도의 주황·파랑·초록 제목, 작은 번호, 옅은 밑줄을 적용했다.
+- 잔여 시간은 파랑, 종료 예정 시간은 주황으로 구분했다. 잔량 입력의 파랑과 필요 소재 수·추가 생산량의 초록 강조는 유지했다.
+- 디자인 기획서 한·영판을 v0.4로 갱신해 이 색상 역할을 이후 UI 추가 기능의 기준으로 기록했다.
+
+### 검증 및 로컬 배포 산출물
+
+- 웹 단위 테스트 8개 PASS, Sites 정적 배포 테스트 4개 PASS, 단일 HTML 생성 PASS.
+- 한·영 PC 실제 Chrome 렌더링과 경고 탭 제목 프레임 교체를 확인했다. 단일 HTML에 브라우저 알림 권한 요청 코드는 없다.
+- Android versionCode `10`/versionName `0.1.10`의 `:app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL. Windows `0.1.10` 패키지 `npm run dist:win` PASS. 두 플랫폼의 내장 `index.html`은 웹 빌드와 SHA-256 일치 PASS.
+- HTML `semi-finished-steel-charge-calculator-v0.1.10.html`: SHA-256 `64D27013B52E571ADD61B86C2FB97D8C1953C86CE61EF0BC9806E499DD270D56`.
+- APK `semi-finished-steel-charge-calculator-v0.1.10.apk`: SHA-256 `A4C45B823CA64B59FE159E96093E3B41761029CB094A3582B83050E22AFC7502`.
+- EXE `semi-finished-steel-charge-calculator-setup-v0.1.10.exe`: SHA-256 `655296D39D1015B182F293588F4E289E7F0AA243A8D55998EEE50F9F7F8574DE`.

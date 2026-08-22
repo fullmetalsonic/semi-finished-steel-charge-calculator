@@ -1,6 +1,6 @@
-export function SectionHeading({ id, number, title }) {
+export function SectionHeading({ id, number, tone, title }) {
   return (
-    <header className="section-heading">
+    <header className={`section-heading section-heading--${tone}`}>
       <span className="section-heading__number" aria-hidden="true">{number}</span>
       <h2 id={id}>{title}</h2>
     </header>

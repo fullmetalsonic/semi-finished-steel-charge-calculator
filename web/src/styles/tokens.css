@@ -1,17 +1,20 @@
 :root {
   color-scheme: light;
-  --ink: #18222d;
-  --ink-muted: #667085;
+  --ink: #27364a;
+  --ink-muted: #66758a;
   --line: #d9dee6;
   --surface: #ffffff;
   --canvas: #f7f8fa;
-  --blue: #2563eb;
-  --blue-soft: #f3f7ff;
-  --green: #087a5a;
+  --blue: #2d6bcf;
+  --blue-soft: #f2f7ff;
+  --green: #148361;
   --green-soft: #effaf5;
-  --amber: #b7791f;
-  --amber-soft: #fff7e8;
+  --amber: #b8791d;
+  --amber-soft: #fff8ea;
   --red: #c24135;
+  --blue-rule: #bcd6f5;
+  --green-rule: #b9dfd2;
+  --amber-rule: #efd5a8;
   --numeric-font: "Segoe UI", "Noto Sans KR", sans-serif;
   font-family: "Noto Sans KR", "Segoe UI", sans-serif;
   color: var(--ink);
