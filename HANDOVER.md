@@ -269,3 +269,10 @@ scripts/             # 웹 자산 동기화 및 검증
 - v0.1.5로 웹·Android·Windows 버전을 정렬했다. Android는 versionCode 5/versionName 0.1.5, Windows 패키지는 0.1.5다.
 - 검증: 웹 단위 테스트 5개 PASS, Sites 정적 배포 테스트 4개 PASS, 단일 HTML의 인라인 모듈 구문 PASS, Chrome `file://`에서 앱 화면 렌더링 PASS, Android 웹 자산 `index.html` 해시 일치, `:app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL, Windows NSIS EXE 빌드 성공.
 - 공개 저장소 명칭 후보 조사: billet·bloom·slab를 포괄하는 제품 분류는 `semi-finished steel`이며, 재가열로에 넣는 재료는 설비 문맥에서 `charge`로도 부른다. URL을 바꾸는 저장소 이름 변경은 사용자의 최종 후보 선택 뒤 별도로 수행한다.
+
+## 2026-08-22 - v0.1.5 공개 배포·ZIP 제거 완료
+
+- v0.1.5 Release: `https://github.com/fullmetalsonic/sojae-remaining-calculator/releases/tag/v0.1.5`. 포함 파일은 단일 HTML, Android Debug APK, Windows 설치 EXE뿐이며 ZIP은 포함하지 않는다.
+- SHA-256: HTML `536C0F3AA0F18A3F2C78D2536DC74BC078CC25D394776056FED0200DDC065933`, APK `04F333AEEE7110F5298C20E566AC922215ACD86A7A2ED8A16E8DDCD6ECF79668`, EXE `A7B4ED42DDBD03A973C94EDFAAAFDBD92F0CCFCB960B59B8EC70656DB517A4CC`.
+- 사용자의 명시 요청에 따라 v0.1.3·v0.1.4 Release에 있던 ZIP 자산만 삭제했다. 각 이전 릴리스의 설명도 남은 파일과 최신 v0.1.5 링크에 맞춰 정리했다.
+- GitHub Release에서 새 HTML을 실제로 다시 내려받아 해시 일치와 Chrome `file://` 앱 화면 렌더링을 확인했다.
