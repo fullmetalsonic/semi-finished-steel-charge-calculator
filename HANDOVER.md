@@ -259,3 +259,4 @@ scripts/             # 웹 자산 동기화 및 검증
 - 공개 Release: `https://github.com/fullmetalsonic/sojae-remaining-calculator/releases/tag/v0.1.4`.
 - 배포 파일: `sojae-remaining-calculator-v0.1.4.html` (217,545 bytes, SHA-256 `827855B32D441EB9031AEC526BD3740AA4549566EE9540BE0094A86AA37626F4`), `sojae-remaining-calculator-v0.1.4-offline.zip` (67,748 bytes, SHA-256 `0247259178FE2420F0A8EFA5CE8CE1FD82F70893BB5CBC32BC09B0D78C3D927B`).
 - v0.1.4에는 오프라인 HTML·ZIP만 포함한다. Android Debug APK와 Windows EXE는 코드 변경이 없으므로 v0.1.3 Release를 유지하며, README와 v0.1.4 Release 설명에 이를 명시했다.
+- GitHub Release에서 실제로 다시 내려받은 HTML·ZIP의 SHA-256이 배포 직전 해시와 일치했다. 내려받은 HTML을 Chrome `file://`로 실행해 `app-shell`과 `필요 소재 수` 렌더링을 확인했고, 내려받은 ZIP에도 동일 HTML 하나만 들어 있음을 확인했다.
