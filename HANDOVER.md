@@ -261,3 +261,11 @@ scripts/             # 웹 자산 동기화 및 검증
 - v0.1.4에는 오프라인 HTML·ZIP만 포함한다. Android Debug APK와 Windows EXE는 코드 변경이 없으므로 v0.1.3 Release를 유지하며, README와 v0.1.4 Release 설명에 이를 명시했다.
 - GitHub Release에서 실제로 다시 내려받은 HTML·ZIP의 SHA-256이 배포 직전 해시와 일치했다. 내려받은 HTML을 Chrome `file://`로 실행해 `app-shell`과 `필요 소재 수` 렌더링을 확인했고, 내려받은 ZIP에도 동일 HTML 하나만 들어 있음을 확인했다.
 - 기존 v0.1.3 Release 설명에는 오프라인 HTML·ZIP의 빈 화면 문제와 v0.1.4 수정본 링크를 경고로 추가했다. 기존 APK·EXE 다운로드는 유지했다.
+
+## 2026-08-22 - v0.1.5 숫자 글꼴·ZIP 배포 정리
+
+- 큰 숫자와 시간에 적용되던 `Cascadia Mono` 계열 글꼴 때문에 0 가운데에 점이 보였다. 숫자 전용 글꼴을 `Segoe UI`, `Noto Sans KR`, sans-serif 순서로 바꾸고 `tabular-nums`를 적용했다. 이제 0은 일반 형태로 보이면서 숫자 폭은 일정하게 유지된다.
+- 단일 HTML 안에 CSS·JavaScript가 포함되므로 ZIP은 중복 배포물이다. ZIP 생성 PowerShell 스크립트를 제거했고, `npm run build:offline`은 단일 HTML만 만든다. README·오프라인 안내에서도 ZIP 다운로드·압축 해제 단계를 제거했다.
+- v0.1.5로 웹·Android·Windows 버전을 정렬했다. Android는 versionCode 5/versionName 0.1.5, Windows 패키지는 0.1.5다.
+- 검증: 웹 단위 테스트 5개 PASS, Sites 정적 배포 테스트 4개 PASS, 단일 HTML의 인라인 모듈 구문 PASS, Chrome `file://`에서 앱 화면 렌더링 PASS, Android 웹 자산 `index.html` 해시 일치, `:app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL, Windows NSIS EXE 빌드 성공.
+- 공개 저장소 명칭 후보 조사: billet·bloom·slab를 포괄하는 제품 분류는 `semi-finished steel`이며, 재가열로에 넣는 재료는 설비 문맥에서 `charge`로도 부른다. URL을 바꾸는 저장소 이름 변경은 사용자의 최종 후보 선택 뒤 별도로 수행한다.

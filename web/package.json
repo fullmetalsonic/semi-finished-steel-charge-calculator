@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/prepare-sites-build.mjs",
-    "build:offline": "npm run build && node ../scripts/build-standalone-html.mjs && powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/package-offline-zip.ps1",
+    "build:offline": "npm run build && node ../scripts/build-standalone-html.mjs",
     "preview": "vite preview",
     "test:sites": "node --test tests/sites-worker.test.mjs",
     "test:unit": "node --test tests/calculator.test.mjs"
