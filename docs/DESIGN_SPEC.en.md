@@ -1,4 +1,4 @@
-# Design specification v0.4
+# Design specification v0.5
 
 ## Purpose
 
@@ -13,13 +13,15 @@ Enable a steel-mill operator to read and update the number of semi-finished stee
 - Large values use a numeric font with a standard zero glyph and tabular number width. Units remain smaller and clearly attached.
 - Do not use shadows, stacked cards, gradients, or decorative icons.
 - Keep the header subtitle to one operational sentence. Do not show non-decision information such as on-device processing.
+- Show `Current time (local)` beside the header clock so the operator can immediately identify the time basis for every calculation.
 
 ## Layout and hierarchy
 
 - Align every calculation-section heading to its content's left edge. Use one thin, low-saturation rule in that section's color and keep the heading-to-rule gap compact.
-- Show `1`, `2`, and `3` as bold 18px numerals in the section color, not circular badges. They must separate sections immediately without becoming larger than the title.
+- Show `01`, `02`, and `03` as bold fixed-width 20px numerals in the section color, not circular badges. Every step marker takes the same two-digit width and separates sections without becoming larger than the title.
 - Display remaining time and expected finish in the same `HH:MM` 24-hour format, numeric font, and size. Use blue for remaining time and amber for expected finish; do not repeat explanatory helper text under those two values.
-- Reserve the largest number for required charges. Keep additional production as a smaller supporting result in the same deep green.
+- Reserve the largest number for required charges. Remaining time, expected finish, and additional production use the same secondary-result number scale; distinguish them only with blue, amber, and green.
+- On desktop, align the labels, top edges, heights, and result-divider rows of the section 2 remaining-material input and section 3 target-finish input. Keep the two smaller setup inputs separate vertically so each can be read and edited independently. Tablets and phones may place them on one row to use the available width efficiently.
 
 ## Information architecture
 
@@ -27,7 +29,7 @@ Enable a steel-mill operator to read and update the number of semi-finished stee
 2. Remaining material and expected finish: editable remaining charge count, calculated remaining time, and expected finish time.
 3. Charge quantity until the target finish: editable target finish time, required charge quantity, and additional production.
 
-On desktop, the headings, section numbers, and rules share an alignment line. On tablets, setup occupies the first two columns and the other information uses two columns. On phones, all three sections stack in one column.
+On desktop, the headings, section numbers, and rules share an alignment line, and the primary inputs and result dividers in sections 2 and 3 share corresponding rows. On tablets, setup occupies the first two columns and the other information uses two columns. On phones, all three sections stack in one column.
 
 ## Time selection
 

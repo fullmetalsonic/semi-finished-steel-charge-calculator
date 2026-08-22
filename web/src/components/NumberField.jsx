@@ -1,6 +1,6 @@
-export function NumberField({ id, label, value, onChange, unit, min = 0, step = 1, emphasized = false }) {
+export function NumberField({ id, label, value, onChange, unit, min = 0, step = 1, emphasized = false, compact = false }) {
   return (
-    <label className={`number-field ${emphasized ? "number-field--emphasized" : ""}`} htmlFor={id}>
+    <label className={`number-field ${emphasized ? "number-field--emphasized" : ""} ${compact ? "number-field--compact" : ""}`} htmlFor={id}>
       <span className="number-field__label">{label}</span>
       <span className="number-field__control">
         <input

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { calculateRemaining, calculateRequired, normalizeAlarmThreshold } from "./domain/calculator.js";
+import { INITIAL_SETTINGS } from "./domain/defaultSettings.js";
 import { formatClock, formatNumber, formatTime } from "./domain/format.js";
 import { createTranslator, resolveLanguage } from "./domain/i18n.js";
 import { useStoredState } from "./hooks/useStoredState.js";
@@ -13,20 +14,8 @@ import { SectionHeading } from "./components/SectionHeading.jsx";
 import { TimePicker } from "./components/TimePicker.jsx";
 import { LanguageSelector } from "./components/LanguageSelector.jsx";
 
-const INITIAL_STATE = {
-  pitchSeconds: "88",
-  checkMinutes: "0",
-  remainingQuantity: "120",
-  targetHour: 18,
-  targetMinute: 25,
-  alarmOn: false,
-  alarmThreshold: "100",
-  languageMode: "auto",
-  acknowledgedAlarmCycle: null,
-};
-
 export function App() {
-  const [settings, setSettings] = useStoredState("sojae-calc-v1", INITIAL_STATE);
+  const [settings, setSettings] = useStoredState("sojae-calc-v1", INITIAL_SETTINGS);
   const [now, setNow] = useState(() => new Date());
   const [pickerOpen, setPickerOpen] = useState(false);
   const [alarmNotice, setAlarmNotice] = useState("");
@@ -143,7 +132,10 @@ export function App() {
           <h1>{t("appTitle")}</h1>
           <p>{t("appSubtitle")}</p>
         </div>
-        <div className="app-clock" aria-label={t("clockLabel")}>{formatClock(now, language)}</div>
+        <div className="app-clock" aria-label={t("clockLabel")}>
+          <span className="app-clock__label">{t("clockLabel")}</span>
+          <strong className="app-clock__value">{formatClock(now, language)}</strong>
+        </div>
       </header>
 
       <main className="app-main">
@@ -151,8 +143,8 @@ export function App() {
           <section className="work-section work-section--settings" aria-labelledby="settings-title">
             <SectionHeading id="settings-title" number="1" tone="amber" title={t("setup")} />
             <div className="section-content">
-              <NumberField id="pitch" label={t("pitch")} value={settings.pitchSeconds} onChange={update("pitchSeconds")} unit={t("seconds")} min={1} />
-              <NumberField id="check" label={t("extraInspection")} value={settings.checkMinutes} onChange={update("checkMinutes")} unit={t("minutes")} min={0} />
+              <NumberField id="pitch" label={t("pitch")} value={settings.pitchSeconds} onChange={update("pitchSeconds")} unit={t("seconds")} min={1} compact />
+              <NumberField id="check" label={t("extraInspection")} value={settings.checkMinutes} onChange={update("checkMinutes")} unit={t("minutes")} min={0} compact />
             </div>
           </section>
 

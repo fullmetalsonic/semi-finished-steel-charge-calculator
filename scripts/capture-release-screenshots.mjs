@@ -8,6 +8,7 @@ const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const version = process.env.RELEASE_VERSION ?? "0.1.11";
 const chrome = process.env.CHROME_PATH ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const windowSize = process.env.CAPTURE_WINDOW_SIZE ?? "1440,1000";
+const remainingQuantity = process.env.CAPTURE_REMAINING_QUANTITY ?? "120";
 const html = resolve(root, "release-assets", `semi-finished-steel-charge-calculator-v${version}.html`);
 const profile = await mkdtemp(resolve(tmpdir(), "sojae-release-capture-"));
 const chromeProcess = spawn(chrome, [
@@ -68,7 +69,7 @@ function stateFor(languageMode) {
   return {
     pitchSeconds: "88",
     checkMinutes: "0",
-    remainingQuantity: "120",
+    remainingQuantity,
     targetHour: 18,
     targetMinute: 25,
     alarmOn: false,

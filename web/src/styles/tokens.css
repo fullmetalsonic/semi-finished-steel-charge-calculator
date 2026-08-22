@@ -15,6 +15,7 @@
   --blue-rule: #bcd6f5;
   --green-rule: #b9dfd2;
   --amber-rule: #efd5a8;
+  --metric-secondary-size: clamp(30px, 3vw, 42px);
   --numeric-font: "Segoe UI", "Noto Sans KR", sans-serif;
   font-family: "Noto Sans KR", "Segoe UI", sans-serif;
   color: var(--ink);
