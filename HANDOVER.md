@@ -449,3 +449,20 @@ scripts/             # 웹 자산 동기화 및 검증
 
 - Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.10`. GitHub가 보고한 HTML·APK·EXE 세 자산의 SHA-256 digest가 위의 로컬 SHA-256과 각각 일치한다.
 - GitHub Pages 배포 실행 `32551955722`이 성공했다. 공개 주소 `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`에서 HTTP 200과 v0.1.10 JavaScript·CSS 번들 참조를 확인했다.
+
+## 2026-08-22 - v0.1.11 섹션 번호 가독성 보정 릴리스 준비
+
+### 반영 내용
+
+- 섹션 제목 앞의 `1·2·3`을 제목색의 18px 굵은 숫자로 키웠다. 원형 배지나 추가 장식은 넣지 않았으며, 제목보다 크지 않게 유지했다.
+- 휴대폰에서는 16px로 맞춰 제목과 함께 즉시 읽히도록 했다.
+- 디자인 기획서 한·영판에 번호의 크기·색·위계 기준을 추가했다.
+
+### 검증 및 로컬 배포 산출물
+
+- 웹 단위 테스트 8개 PASS, Sites 정적 배포 테스트 4개 PASS, 단일 HTML 생성 PASS.
+- 한글 PC 실제 Chrome 렌더링에서 18px 제목 번호와 세 영역의 정렬을 확인했다. 경고 탭 제목 프레임 교체와 브라우저 알림 권한 요청 코드 부재도 다시 확인했다.
+- Android versionCode `11`/versionName `0.1.11`의 `:app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL. Windows `0.1.11` 패키지 `npm run dist:win` PASS. 두 플랫폼의 내장 `index.html`은 웹 빌드와 SHA-256 일치 PASS.
+- HTML `semi-finished-steel-charge-calculator-v0.1.11.html`: SHA-256 `91F258874E14883740F54854882D63589F49028D7B7BD73C79A87393187BFAD7`.
+- APK `semi-finished-steel-charge-calculator-v0.1.11.apk`: SHA-256 `269045C76EBA599B5DB60D7C514DD3FAD367D67A7C2C8E3A8950E45F3CA56515`.
+- EXE `semi-finished-steel-charge-calculator-setup-v0.1.11.exe`: SHA-256 `8896053E2C3D67B8EA684BD82D28A92CD7B5DF170626C5202250FB2469E98914`.

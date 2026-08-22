@@ -1,6 +1,6 @@
 {
   "name": "sojae-calc-desktop",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "제철소 작업 종료 시각 기준 소재 장입량 계산기",
   "author": "소재 잔량 계산기 오픈소스 프로젝트",
   "private": true,

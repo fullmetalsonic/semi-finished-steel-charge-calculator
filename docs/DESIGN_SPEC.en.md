@@ -17,7 +17,7 @@ Enable a steel-mill operator to read and update the number of semi-finished stee
 ## Layout and hierarchy
 
 - Align every calculation-section heading to its content's left edge. Use one thin, low-saturation rule in that section's color and keep the heading-to-rule gap compact.
-- Show `1`, `2`, and `3` as small neutral section numbers, not prominent circular badges. The title must remain the first thing read.
+- Show `1`, `2`, and `3` as bold 18px numerals in the section color, not circular badges. They must separate sections immediately without becoming larger than the title.
 - Display remaining time and expected finish in the same `HH:MM` 24-hour format, numeric font, and size. Use blue for remaining time and amber for expected finish; do not repeat explanatory helper text under those two values.
 - Reserve the largest number for required charges. Keep additional production as a smaller supporting result in the same deep green.
 
