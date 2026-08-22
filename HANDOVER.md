@@ -317,3 +317,10 @@ scripts/             # 웹 자산 동기화 및 검증
 
 - 새 APK를 실제 Android 기기에 설치해 시스템 언어 자동 전환·하단 수동 전환·포그라운드 알림 언어를 확인해야 한다.
 - 새 EXE를 실제 Windows에서 실행해 시스템 언어 자동 전환·수동 전환 뒤 창 제목과 최소화 경고 복원을 확인해야 한다.
+
+### 공개 배포 완료
+
+- Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.6`.
+- GitHub Pages: `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`. 커밋 `3ff29f5`의 Pages 배포 실행 `32546549412` 성공을 확인했고, 실제 배포 번들에 한국어·영어·`System default` 문구가 포함됨을 확인했다.
+- 배포 파일: `semi-finished-steel-charge-calculator-v0.1.6.html`, `semi-finished-steel-charge-calculator-v0.1.6.apk`, `semi-finished-steel-charge-calculator-setup-v0.1.6.exe`.
+- GitHub Release에서 다시 내려받아 확인한 SHA-256: HTML `685D4D2FD25C63830E2ED51BD376D9C40BE11931EDB128367C0C1DE86A9F1C2B`, APK `629BD5D6F43DAE4D4651B742821B5627A95E3BBFD040BD14B9EB54D060A9CF32`, EXE `D35676200498C1130936BF1DD60374E42B4746E12FF47325704A68E5F2039724`.
