@@ -5,7 +5,7 @@
 ## 빠른 사용
 
 - 웹: `https://fullmetalsonic.github.io/sojae-remaining-calculator/`
-- 다운로드: GitHub의 [최신 릴리스](https://github.com/fullmetalsonic/sojae-remaining-calculator/releases/latest)에서 HTML, 오프라인 ZIP, Android APK, Windows EXE를 선택한다.
+- 다운로드: GitHub의 [최신 릴리스](https://github.com/fullmetalsonic/sojae-remaining-calculator/releases/latest)에서 수정된 HTML 또는 오프라인 ZIP을 받는다. Android APK와 Windows EXE는 현재 [v0.1.3 릴리스](https://github.com/fullmetalsonic/sojae-remaining-calculator/releases/tag/v0.1.3)를 사용한다.
 - HTML: `sojae-remaining-calculator-v*.html`은 파일 하나만 내려받아 더블클릭하면 된다. 자세한 방법은 [오프라인 HTML 안내](docs/OFFLINE_GUIDE.md)를 참고한다.
 
 ## 1차 버전 구성
