@@ -420,3 +420,9 @@ scripts/             # 웹 자산 동기화 및 검증
 - HTML `semi-finished-steel-charge-calculator-v0.1.9.html`: SHA-256 `6B03CD44791EA761C265022CD7BAAA3055CD5B2E5C582392DA3B845B373CA737`.
 - APK `semi-finished-steel-charge-calculator-v0.1.9.apk`: SHA-256 `3DED1DADB0B4CD3495CFF2B88C6BB91136EDE8AC0B3C39DC0D94584C2E737DA2`.
 - EXE `semi-finished-steel-charge-calculator-setup-v0.1.9.exe`: SHA-256 `FE7D4996B6D0A8118C45896FAFDCAED46B4616AA14F258723CF1295F4205B498`.
+
+### 공개 배포 및 메일 발송 완료
+
+- Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.9`. 단일 HTML·Android Debug APK·Windows 설치 EXE를 업로드했고, GitHub가 보고한 세 자산의 SHA-256 digest가 위의 로컬 SHA-256과 각각 일치한다.
+- GitHub Pages 배포 실행 `32549871615`이 성공했다. 공개 주소 `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`에서 HTTP 200과 새 JavaScript 번들 참조를 확인했다.
+- `fullmetalsonic@posco.com`으로 단일 HTML `semi-finished-steel-charge-calculator-v0.1.9.html`을 첨부해 Outlook 메일을 발송했다. 본문에는 README의 한·영 소개, 사용 방법, 기능, 배포 링크, v0.1.9 변경 사항을 포함했다.
