@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { calculateRemaining, calculateRequired, normalizeAlarmThreshold } from "./domain/calculator.js";
 import { INITIAL_SETTINGS } from "./domain/defaultSettings.js";
+import { migrateStoredSettings } from "./domain/settingsMigration.js";
 import { formatClock, formatNumber, formatTime } from "./domain/format.js";
 import { createTranslator, resolveLanguage } from "./domain/i18n.js";
 import { useStoredState } from "./hooks/useStoredState.js";
@@ -15,7 +16,7 @@ import { TimePicker } from "./components/TimePicker.jsx";
 import { LanguageSelector } from "./components/LanguageSelector.jsx";
 
 export function App() {
-  const [settings, setSettings] = useStoredState("sojae-calc-v1", INITIAL_SETTINGS);
+  const [settings, setSettings] = useStoredState("sojae-calc-v1", INITIAL_SETTINGS, migrateStoredSettings);
   const [now, setNow] = useState(() => new Date());
   const [pickerOpen, setPickerOpen] = useState(false);
   const [alarmNotice, setAlarmNotice] = useState("");

@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const version = process.env.RELEASE_VERSION ?? "0.1.11";
+const version = process.env.RELEASE_VERSION ?? "0.1.12";
 const chrome = process.env.CHROME_PATH ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const windowSize = process.env.CAPTURE_WINDOW_SIZE ?? "1440,1000";
 const remainingQuantity = process.env.CAPTURE_REMAINING_QUANTITY ?? "120";
@@ -76,6 +76,7 @@ function stateFor(languageMode) {
     alarmThreshold: "100",
     languageMode,
     acknowledgedAlarmCycle: null,
+    settingsStorageVersion: 1,
   };
 }
 
@@ -100,6 +101,12 @@ try {
   await client.command("Page.navigate", { url: pathToFileURL(html).href });
   await sleep(1_500);
 
+  const legacyState = stateFor("ko");
+  delete legacyState.settingsStorageVersion;
+  await setStateAndReload(legacyState);
+  const migratedRemainingQuantity = await evaluate("document.querySelector('#remaining').value");
+  if (migratedRemainingQuantity !== "") throw new Error("Legacy remaining quantity was not cleared.");
+
   await setStateAndReload(stateFor("ko"));
   await capture(resolve(root, "docs", "images", "dashboard-ko.png"));
   await setStateAndReload(stateFor("en"));
@@ -120,7 +127,7 @@ try {
   const secondTitle = await evaluate("document.title");
   const hasBrowserPermissionRequest = await evaluate("document.documentElement.innerHTML.includes('Notification.requestPermission')");
   const hasAppShell = await evaluate("Boolean(document.querySelector('.app-shell'))");
-  console.log(JSON.stringify({ firstTitle, secondTitle, hasAppShell, hasBrowserPermissionRequest }));
+  console.log(JSON.stringify({ migratedRemainingQuantity, firstTitle, secondTitle, hasAppShell, hasBrowserPermissionRequest }));
   client.close();
 } finally {
   chromeProcess.kill();

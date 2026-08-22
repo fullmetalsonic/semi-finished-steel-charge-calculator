@@ -8,4 +8,5 @@ export const INITIAL_SETTINGS = Object.freeze({
   alarmThreshold: "100",
   languageMode: "auto",
   acknowledgedAlarmCycle: null,
+  settingsStorageVersion: 1,
 });

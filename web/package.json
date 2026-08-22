@@ -9,7 +9,7 @@
     "build:offline": "npm run build && node ../scripts/build-standalone-html.mjs",
     "preview": "vite preview",
     "test:sites": "node --test tests/sites-worker.test.mjs",
-    "test:unit": "node --test tests/calculator.test.mjs tests/i18n.test.mjs"
+    "test:unit": "node --test tests/calculator.test.mjs tests/i18n.test.mjs tests/settingsMigration.test.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "5.0.4",
