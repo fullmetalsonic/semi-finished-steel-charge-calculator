@@ -29,7 +29,7 @@ On desktop, the headings, section numbers, and rules share an alignment line. On
 
 ## Dynamic title
 
-- Format: `Required charges: {quantity} | Semi-Finished Steel Charge Calculator`.
+- The Korean UI currently uses `필요 소재 수 : {quantity}본 | 소재 잔량 계산기`; its English project name is Semi-Finished Steel Charge Calculator.
 - The web app updates the browser-tab title and recalculates when it becomes visible again.
 - The Windows EXE updates its window title and continues calculating while minimized.
 

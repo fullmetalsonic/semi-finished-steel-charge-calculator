@@ -1,6 +1,6 @@
 # Offline HTML guide
 
-Download `semi-finished-steel-charge-calculator-v*.html` from the GitHub Release.
+Download the standalone `.html` file from the GitHub Release.
 
 1. Double-click the HTML file and open it with Chrome or Edge.
 2. Inputs and alert settings are stored only in the local storage of that browser and device.
