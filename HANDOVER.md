@@ -276,3 +276,4 @@ scripts/             # 웹 자산 동기화 및 검증
 - SHA-256: HTML `536C0F3AA0F18A3F2C78D2536DC74BC078CC25D394776056FED0200DDC065933`, APK `04F333AEEE7110F5298C20E566AC922215ACD86A7A2ED8A16E8DDCD6ECF79668`, EXE `A7B4ED42DDBD03A973C94EDFAAAFDBD92F0CCFCB960B59B8EC70656DB517A4CC`.
 - 사용자의 명시 요청에 따라 v0.1.3·v0.1.4 Release에 있던 ZIP 자산만 삭제했다. 각 이전 릴리스의 설명도 남은 파일과 최신 v0.1.5 링크에 맞춰 정리했다.
 - GitHub Release에서 새 HTML을 실제로 다시 내려받아 해시 일치와 Chrome `file://` 앱 화면 렌더링을 확인했다.
+- README의 빠른 사용 안내도 최신 릴리스에서 HTML·APK·EXE를 함께 받도록 정정했다.
