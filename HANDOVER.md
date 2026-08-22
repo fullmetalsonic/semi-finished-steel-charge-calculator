@@ -524,3 +524,21 @@ scripts/             # 웹 자산 동기화 및 검증
 - 웹 단위 테스트는 기본 빈 잔량을 포함해 9개 PASS, Sites 정적 배포 테스트 4개 PASS, 단일 HTML 생성 PASS, `git diff --check` PASS.
 - PC 빈 잔량 상태는 `docs/images/audit-v0.1.11/23-empty-remaining-pc-ko.png`, PC 세로 설정은 `24-settings-vertical-pc-ko.png`, 태블릿·휴대폰 한·영 반응형은 `26`~`28` 캡처에서 확인했다.
 - `design-qa.md`에 Iteration 3와 최종 통과 기준을 누적했다. Android·EXE·Pages·Release는 아직 동기화·배포하지 않았다.
+
+## 2026-08-22 - v0.1.11 공개 배포 및 산출물 대조 완료
+
+### 포함 기능
+
+- 기존 기능을 제거하지 않았다. 목표 종료 시각 선택(5분 단위와 `06:25`·`18:25` 프리셋), 한·영/시스템 언어, 알림 기준 본수와 토글, Android 알림·진동, PC HTML 경고 탭 제목 교대, Windows 알림 전면 창이 모두 기존 구현 상태로 포함된다.
+- 이번 UI 보정은 PC 3열 구조 유지, PC에서의 1번 설정 세로 입력, 신규 잔량 빈값, `(로컬 기준)` 시각 표기, `01·02·03` 제목 번호, 보조 결과 공통 크기다.
+
+### 최종 검증
+
+- 웹 단위 테스트 9개와 Sites 테스트 4개가 PASS했다. 단일 HTML을 실제 Chrome으로 실행해 앱 루트 렌더링, 경고 제목의 `🟨🟨`·`🟥🟥` 교대, 브라우저 알림 권한 요청 코드 부재를 확인했다.
+- Android `:app:assembleDebug :app:lintDebug`와 Windows `npm run dist:win`이 PASS했다. 웹·Android 내장·Windows 내장 `index.html` SHA-256은 모두 `2206966B7C32F86CE05C29B5A75C08F69654FB66DFAF17E755B487D4078D292A`로 일치한다.
+- 공개 파일 SHA-256: HTML `DDD8BF2282EE7BC8D63CF6852990DF08495DF06A644B3EA72F328C174EB2CFD2`, APK `37F260BCDCA12825CE454765D716660C50516FABBE63DD02C860B25CF4B07CB7`, EXE `BD844B53C70E9B24430EDD91E7C9A9ECBDE1AD4F7A767EC1CDD2A8D5106BBC1C`.
+
+### 공개 상태
+
+- Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.11`. GitHub Release가 표시한 각 자산 digest는 위 로컬 SHA-256과 일치한다.
+- GitHub Pages 실행 `32554361839`이 성공했다. `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`에서 HTTP 200, 앱 루트, v0.1.11 JavaScript·CSS 번들 참조를 확인했다.
