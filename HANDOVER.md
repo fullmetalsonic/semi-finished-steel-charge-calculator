@@ -542,3 +542,19 @@ scripts/             # 웹 자산 동기화 및 검증
 
 - Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.11`. GitHub Release가 표시한 각 자산 digest는 위 로컬 SHA-256과 일치한다.
 - GitHub Pages 실행 `32554361839`이 성공했다. `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`에서 HTTP 200, 앱 루트, v0.1.11 JavaScript·CSS 번들 참조를 확인했다.
+
+## 2026-08-22 - v0.1.12 기존 자동 잔량값 마이그레이션 배포
+
+### 원인과 보정
+
+- v0.1.10 이하가 초기값 `120`을 즉시 `localStorage`에 저장했으므로, v0.1.11의 신규 빈 기본값보다 기존 저장값이 우선 적용됐다. 브라우저 창을 닫아도 `localStorage`는 유지되는 것이 원인이다.
+- `web/src/domain/settingsMigration.js`에 저장소 버전 `1`의 일회성 마이그레이션을 분리했다. 이전 저장값이 정확히 `120`이고 저장소 버전이 없을 때만 빈값으로 바꾸며, 그 외 잔량과 이후 사용자가 다시 입력한 `120`은 유지한다.
+- 일반 저장 훅은 선택적 마이그레이션 함수를 받도록만 확장했으며 계산·알림·언어 동작은 변경하지 않았다.
+
+### 최종 검증 및 공개
+
+- 웹 단위 테스트 12개와 Sites 테스트 4개가 PASS했다. 실제 단일 HTML에서 구형 저장값 `120`을 주입하고 재실행해 잔량 입력값이 빈칸으로 바뀌는 것을 확인했다. 같은 검증에서 앱 렌더링, 탭 경고 제목 교대, 브라우저 알림 권한 요청 코드 부재도 PASS했다.
+- Android versionCode `12`/versionName `0.1.12`의 `:app:assembleDebug :app:lintDebug` 및 Windows `npm run dist:win`이 PASS했다. 웹·Android 내장·Windows 내장 `index.html` SHA-256은 모두 `DBF098398E772854E33C445F3FC70080A5E67656F200262A0BA9FC534354AF5A`로 일치한다.
+- 공개 파일 SHA-256: HTML `C1BFCAB8C153DC38CF6F6B6D8A85604CE180CCD44E32A1E6F350E4CECA62E32E`, APK `6C1A8E00D747CE5347C6C5B173E74CA6D1E7FD6F5EA21C3ED2833D486DB442ED`, EXE `772B9C0F8172821AF41DA5DBF8060FDE670A9FCFD2B842102BAD918066DA3FF4`.
+- Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.12`. GitHub가 표시한 각 자산 digest는 위 로컬 SHA-256과 일치한다.
+- GitHub Pages 실행 `32554934216`이 성공했고, 공개 주소에서 HTTP 200 및 v0.1.12 JavaScript 번들 참조를 확인했다.
