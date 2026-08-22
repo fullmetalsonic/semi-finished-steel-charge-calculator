@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webview_load_error">화면을 불러오지 못했습니다.\n\n앱을 다시 열어 보세요.</string>
+</resources>

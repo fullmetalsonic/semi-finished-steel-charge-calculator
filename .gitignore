@@ -1,0 +1,16 @@
+node_modules/
+.codex-remote-attachments/
+AGENTS.md
+소재잔량계산기-18.html
+잔량계산기 v5.apk
+web/node_modules/
+web/dist/
+desktop/node_modules/
+desktop/release/
+desktop/build/
+release-assets/
+android/.gradle/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
