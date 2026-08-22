@@ -1,0 +1,131 @@
+import { spawn } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const version = process.env.RELEASE_VERSION ?? "0.1.8";
+const chrome = process.env.CHROME_PATH ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const html = resolve(root, "release-assets", `semi-finished-steel-charge-calculator-v${version}.html`);
+const profile = await mkdtemp(resolve(tmpdir(), "sojae-release-capture-"));
+const chromeProcess = spawn(chrome, [
+  "--headless=new",
+  "--disable-gpu",
+  "--remote-debugging-address=127.0.0.1",
+  "--remote-debugging-port=9222",
+  "--remote-allow-origins=*",
+  `--user-data-dir=${profile}`,
+  "--window-size=1440,1000",
+  "about:blank",
+], { stdio: "ignore" });
+
+const sleep = (milliseconds) => new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds));
+
+async function fetchEndpoint() {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    try {
+      return await (await fetch("http://127.0.0.1:9222/json/new?about:blank", { method: "PUT" })).json();
+    } catch {
+      await sleep(200);
+    }
+  }
+  throw new Error("Chrome DevTools endpoint did not start.");
+}
+
+async function connect(endpoint) {
+  const socket = new WebSocket(endpoint.webSocketDebuggerUrl);
+  await new Promise((resolveOpen, rejectOpen) => {
+    socket.addEventListener("open", resolveOpen, { once: true });
+    socket.addEventListener("error", rejectOpen, { once: true });
+  });
+
+  let sequence = 0;
+  const pending = new Map();
+  socket.addEventListener("message", ({ data }) => {
+    const message = JSON.parse(data);
+    if (!message.id || !pending.has(message.id)) return;
+    const { resolveCommand, rejectCommand } = pending.get(message.id);
+    pending.delete(message.id);
+    if (message.error) rejectCommand(new Error(message.error.message));
+    else resolveCommand(message.result);
+  });
+
+  return {
+    async command(method, params = {}) {
+      const id = ++sequence;
+      socket.send(JSON.stringify({ id, method, params }));
+      return new Promise((resolveCommand, rejectCommand) => pending.set(id, { resolveCommand, rejectCommand }));
+    },
+    close() {
+      socket.close();
+    },
+  };
+}
+
+function stateFor(languageMode) {
+  return {
+    pitchSeconds: "88",
+    checkMinutes: "0",
+    remainingQuantity: "120",
+    targetHour: 18,
+    targetMinute: 25,
+    alarmOn: false,
+    alarmThreshold: "100",
+    languageMode,
+    acknowledgedAlarmCycle: null,
+  };
+}
+
+try {
+  const client = await connect(await fetchEndpoint());
+  const evaluate = async (expression) => (await client.command("Runtime.evaluate", {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  })).result.value;
+  const capture = async (file) => {
+    const { data } = await client.command("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+    await writeFile(file, Buffer.from(data, "base64"));
+  };
+  const setStateAndReload = async (state) => {
+    await evaluate(`localStorage.setItem("sojae-calc-v1", ${JSON.stringify(JSON.stringify(state))}); location.reload();`);
+    await sleep(3_000);
+  };
+
+  await client.command("Page.enable");
+  await client.command("Runtime.enable");
+  await client.command("Page.navigate", { url: pathToFileURL(html).href });
+  await sleep(1_500);
+
+  await setStateAndReload(stateFor("ko"));
+  await capture(resolve(root, "docs", "images", "dashboard-ko.png"));
+  await setStateAndReload(stateFor("en"));
+  await capture(resolve(root, "docs", "images", "dashboard-en.png"));
+
+  const target = new Date(Date.now() + 5 * 60 * 1_000);
+  const alertState = {
+    ...stateFor("ko"),
+    alarmOn: true,
+    alarmThreshold: "100",
+    pitchSeconds: "60",
+    targetHour: target.getHours(),
+    targetMinute: target.getMinutes(),
+  };
+  await setStateAndReload(alertState);
+  const firstTitle = await evaluate("document.title");
+  await sleep(900);
+  const secondTitle = await evaluate("document.title");
+  const hasBrowserPermissionRequest = await evaluate("document.documentElement.innerHTML.includes('Notification.requestPermission')");
+  const hasAppShell = await evaluate("Boolean(document.querySelector('.app-shell'))");
+  console.log(JSON.stringify({ firstTitle, secondTitle, hasAppShell, hasBrowserPermissionRequest }));
+  client.close();
+} finally {
+  chromeProcess.kill();
+  await sleep(1_000);
+  try {
+    await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 250 });
+  } catch {
+    console.warn(`Temporary Chrome profile remains: ${profile}`);
+  }
+}

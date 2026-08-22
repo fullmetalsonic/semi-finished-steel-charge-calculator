@@ -15,6 +15,7 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 - 5분 단위 목표 종료 시각 및 `06:25`·`18:25` 빠른 선택 / 5-minute finish-time selection with `06:25` and `18:25` presets
 - 필요 장입 본수와 추가 생산량 자동 계산 / Automatic charge-count and production calculation
 - 설정 가능한 잔량 경고 / Configurable low-remaining-material alert
+- 환경별 경고: HTML 탭 점멸, Android 팝업·30초 진동, Windows 전면 경고창 / Environment-specific alerts: HTML tab attention, Android popup/vibration, Windows foreground alert window
 - 반응형 웹, Android APK, Windows EXE / Responsive web app, Android APK, and Windows EXE
 - 단일 HTML 오프라인 실행 / Standalone offline HTML execution
 
@@ -23,6 +24,12 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 기본값은 기기의 시스템 언어를 따른다. 하단의 **언어 / Language** 선택에서 한국어 또는 English로 고정할 수 있으며, 선택값은 이 기기에만 저장된다. 브라우저 탭·Windows EXE 창 제목·Android 포그라운드 알림도 선택한 언어를 따른다.
 
 By default, the app follows the device's system language. Use the **언어 / Language** selector in the footer to lock Korean or English; the choice is stored only on that device. Browser tabs, the Windows EXE title, and Android foreground notifications use the selected language too.
+
+## 알림 동작 / Alert behavior
+
+- **단일 HTML / Standalone HTML:** PC에서는 브라우저 알림 권한이나 Windows 시스템 알림을 요청하지 않습니다. 기준 도달 시 탭 제목이 `🟥🟥 잔량 확인 필요 🟥🟥`와 `🟨🟨 잔량 확인 필요 🟨🟨` 사이에서 바뀌어 탭의 주의를 끕니다. / On PC, it requests neither browser-notification permission nor a Windows system notification. The tab title alternates between the red and yellow material-check messages.
+- **Android APK:** 앱이 열려 있으면 앱 내 경고를 표시합니다. 백그라운드에서는 Android 알림 권한과 기기 설정이 허용하는 범위에서 팝업 알림을 표시하고, 소리 없이 30초간 진동합니다. Android 13 이상에서는 토글을 처음 켤 때만 시스템 알림 권한을 요청합니다. / When the app is open, it shows the in-app alert. In the background, a heads-up notification is requested when Android permission and device settings allow it, plus a silent 30-second vibration. Android 13+ asks for notification permission only the first time alerts are enabled.
+- **Windows EXE:** 기준 도달 시 최소화된 메인 창을 복원하고, 맨앞의 별도 경고창을 표시합니다. / On threshold reach, it restores the main window and shows a separate foreground alert window.
 
 ### 한국어 화면 / Korean UI
 

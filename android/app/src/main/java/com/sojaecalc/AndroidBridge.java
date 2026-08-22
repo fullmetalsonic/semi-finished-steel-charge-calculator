@@ -8,6 +8,8 @@ import android.os.Build;
 import android.webkit.JavascriptInterface;
 
 public final class AndroidBridge {
+    private static final String PREFS = "calculator_state";
+    private static final String NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked";
     private final Activity hostActivity;
     private final Context appContext;
 
@@ -25,7 +27,11 @@ public final class AndroidBridge {
     public void requestNotificationPermission() {
         hostActivity.runOnUiThread(() -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                    && hostActivity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    && hostActivity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    && !appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(NOTIFICATION_PERMISSION_ASKED, false)) {
+                appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putBoolean(NOTIFICATION_PERMISSION_ASKED, true)
+                    .apply();
                 hostActivity.requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 100);
             }
         });

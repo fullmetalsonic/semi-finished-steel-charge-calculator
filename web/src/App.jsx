@@ -4,6 +4,7 @@ import { formatClock, formatDuration, formatNumber, formatTime } from "./domain/
 import { createTranslator, resolveLanguage } from "./domain/i18n.js";
 import { useStoredState } from "./hooks/useStoredState.js";
 import { useAlarmAlert } from "./hooks/useAlarmAlert.js";
+import { useAlarmAttentionTitle } from "./hooks/useAlarmAttentionTitle.js";
 import { AlarmDialog } from "./components/AlarmDialog.jsx";
 import { Metric } from "./components/Metric.jsx";
 import { AlarmSettings } from "./components/AlarmSettings.jsx";
@@ -23,12 +24,6 @@ const INITIAL_STATE = {
   languageMode: "auto",
   acknowledgedAlarmCycle: null,
 };
-
-function requestNotificationPermission() {
-  if ("Notification" in window && Notification.permission === "default") {
-    Notification.requestPermission();
-  }
-}
 
 export function App() {
   const [settings, setSettings] = useStoredState("sojae-calc-v1", INITIAL_STATE);
@@ -76,12 +71,10 @@ export function App() {
     now,
   }), [settings.checkMinutes, settings.pitchSeconds, settings.targetHour, settings.targetMinute, now]);
 
-  useEffect(() => {
+  const normalTitle = useMemo(() => {
     const quantityText = required ? formatNumber(required.quantity, language) : "—";
-    const title = t("dynamicTitle", { quantity: quantityText });
-    document.title = title;
-    window.desktopBridge?.setWindowTitle?.(title);
-  }, [required, t]);
+    return t("dynamicTitle", { quantity: quantityText });
+  }, [language, required, t]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -106,14 +99,7 @@ export function App() {
     });
     setSettings((current) => ({ ...current, acknowledgedAlarmCycle: alert.cycleId }));
     setAlarmNotice(message);
-    window.desktopBridge?.raiseAlarm?.();
-    if ("Notification" in window && Notification.permission === "granted") {
-      const notification = new Notification(t("notificationTitle"), { body: message });
-      notification.onclick = () => {
-        window.focus();
-        window.desktopBridge?.raiseAlarm?.();
-      };
-    }
+    window.desktopBridge?.raiseAlarm?.(t("notificationTitle"), message);
   }, [language, setSettings, t]);
 
   const { activeAlert, dismissAlert } = useAlarmAlert({
@@ -124,11 +110,20 @@ export function App() {
     onRaise: raiseAlarm,
   });
 
+  const attentionTitleFrames = useMemo(() => [
+    t("tabAlertRed"),
+    t("tabAlertYellow"),
+  ], [t]);
+  useAlarmAttentionTitle({
+    active: Boolean(activeAlert),
+    baseTitle: normalTitle,
+    frames: attentionTitleFrames,
+  });
+
   const update = (field) => (value) => setSettings((current) => ({ ...current, [field]: value }));
   const setTarget = ({ hour, minute }) => setSettings((current) => ({ ...current, targetHour: hour, targetMinute: minute }));
   const toggleAlarm = () => {
     if (!settings.alarmOn) {
-      requestNotificationPermission();
       window.AndroidBridge?.requestNotificationPermission?.();
     }
     if (settings.alarmOn) window.desktopBridge?.clearAlarmAttention?.();

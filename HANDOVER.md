@@ -350,3 +350,27 @@ scripts/             # 웹 자산 동기화 및 검증
 - Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.7`.
 - GitHub Pages 배포 실행 `32547080889` 성공과 실제 배포 번들의 한국어·영어 `휴대폰 알림 / Phone alert` 토글 문구를 확인했다.
 - GitHub Release에서 다시 내려받아 확인한 SHA-256: HTML `DBDAD6114801BD79AD035EF38166BD5AA76C9C0570F4A21E8D515E01C14C9302`, APK `09D9088F9DEFFC9FABB2181198ECEAC050392627670AE5536BF897C9D2645D61`, EXE `627D55017B7D1105B79E9373EB6A74A98AAB7584190DD836B75CB848EE2E614B`.
+
+## 2026-08-22 - v0.1.8 플랫폼별 경고 방식 개선
+
+### 반영 내용
+
+- PC 단일 HTML은 브라우저 알림 권한이나 Windows 시스템 알림을 더 이상 요청하지 않는다. 기준 도달 시 탭 제목만 `🟥🟥 잔량 확인 필요 🟥🟥`와 `🟨🟨 잔량 확인 필요 🟨🟨`으로 0.8초마다 교체한다.
+- 알림 토글 레이블을 `휴대폰 알림 / Phone alert`에서 `알림 설정 / Alert settings`로 변경했다. HTML에서 토글을 켜도 권한 대화상자가 나타나지 않는다.
+- Android는 상태 표시용 포그라운드 알림과 별개로 고중요도 경고 채널(`sojae_calc_alert_v1`)을 사용한다. 경고 시 앱 화면의 모달(열려 있을 때)과 Android 시스템 팝업 알림 요청, 무음 30초 진동을 사용한다. 진동은 0.35초 작동·0.65초 휴지 패턴이며, Android 13 이상 알림 권한은 토글을 처음 켤 때 한 번만 요청한다.
+- Windows EXE는 기존 메인 창 복원·포커스·작업표시줄 점멸에 더해, 항상 위에 표시되는 별도 확인 창을 연다. 메인 화면 또는 별도 창을 확인하면 작업표시줄 점멸을 해제한다.
+- README 한국어·영어 PC 캡처를 새 `알림 설정 / Alert settings` 화면으로 다시 생성했고, 디자인·계산·오프라인 문서도 같은 동작을 설명하도록 갱신했다.
+
+### 검증 결과
+
+- 웹 단위 테스트 8개 PASS, Sites 정적 배포 테스트 4개 PASS, 웹 프로덕션 빌드 및 단일 HTML 생성 PASS.
+- Chrome headless의 실제 단일 HTML에서 경고 제목 두 상태가 교체되는 것과 앱 화면 렌더링을 확인했다. 현재 소스·생성 번들·단일 HTML에는 `Notification.requestPermission` 및 브라우저 `Notification` 생성 코드가 없다.
+- Android v0.1.8(versionCode 8) `:app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL. Android 내장 웹 자산과 `web/dist/client`의 전체 파일 해시 일치 PASS.
+- Windows v0.1.8 `npm run dist:win` PASS. `app.asar`에 `main.cjs`, `preload.cjs`, `alarm-window.cjs`, `alarm.html`이 포함됨을 확인했다.
+- Git diff 공백 검사 PASS. 실제 Android 기기에서 알림 팝업·30초 진동, 실제 최소화된 Windows EXE에서 별도 창이 맨앞에 오는지의 실행 검증은 아직 남아 있다.
+
+### 로컬 배포 산출물
+
+- HTML `semi-finished-steel-charge-calculator-v0.1.8.html`: SHA-256 `038A00FA355D7277F6C2A97472FA39DBDCF1D217679F5BE72F5F90FE9D2FBD2D`.
+- APK `semi-finished-steel-charge-calculator-v0.1.8.apk`: SHA-256 `800E1383F84C090AD16BEDBB802707BFD7E47F70106A0D9A902858CC176AEAA8`.
+- EXE `semi-finished-steel-charge-calculator-setup-v0.1.8.exe`: SHA-256 `DEC2AB8ACD5DFEA4B609D16DE26B137F0CEFE6DC1C1C6FE009BE1125EC94118C`.

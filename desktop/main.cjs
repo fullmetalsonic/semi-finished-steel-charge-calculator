@@ -1,15 +1,22 @@
 const { app, BrowserWindow, ipcMain, powerMonitor } = require("electron");
 const path = require("node:path");
+const { closeAlarmWindow, showAlarmWindow } = require("./alarm-window.cjs");
 
 let mainWindow;
 
-function raiseAlarmWindow() {
+function raiseAlarmWindow(title, message) {
   if (!mainWindow || mainWindow.isDestroyed()) return false;
   if (mainWindow.isMinimized()) mainWindow.restore();
   if (!mainWindow.isVisible()) mainWindow.show();
   mainWindow.show();
   mainWindow.focus();
   mainWindow.flashFrame(true);
+  showAlarmWindow(BrowserWindow, {
+    parent: mainWindow,
+    title,
+    message,
+    onClosed: () => mainWindow?.flashFrame(false),
+  });
   return true;
 }
 
@@ -37,8 +44,11 @@ function createWindow() {
 app.setAppUserModelId("com.sojaecalc.desktop");
 app.whenReady().then(() => {
   ipcMain.on("desktop:set-window-title", (_event, title) => mainWindow?.setTitle(title));
-  ipcMain.handle("desktop:raise-alarm", () => raiseAlarmWindow());
-  ipcMain.on("desktop:clear-alarm-attention", () => mainWindow?.flashFrame(false));
+  ipcMain.handle("desktop:raise-alarm", (_event, title, message) => raiseAlarmWindow(title, message));
+  ipcMain.on("desktop:clear-alarm-attention", () => {
+    closeAlarmWindow();
+    mainWindow?.flashFrame(false);
+  });
   powerMonitor.on("resume", () => mainWindow?.webContents.send("desktop:resume"));
   powerMonitor.on("unlock-screen", () => mainWindow?.webContents.send("desktop:resume"));
   createWindow();

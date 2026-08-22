@@ -34,4 +34,4 @@ If the target time is the current time or earlier, it is interpreted as that tim
 - An alert is raised when alerts are on and the required charge quantity is above `0` and at or below the configured threshold.
 - Turning on alerts while already at or below the threshold raises an alert immediately.
 - The web and Windows apps use the target date and time as the alert cycle ID, so each target time produces at most one alert.
-- The Android foreground notification continues to show the below-threshold state while alerts are on. Its vibration state is reset once the required quantity rises above the threshold.
+- On first reaching the threshold, Android shows the in-app modal when open or requests a system heads-up alert in the background. It vibrates for 30 seconds without a warning sound, and resets the alert state when the required quantity rises above the threshold.

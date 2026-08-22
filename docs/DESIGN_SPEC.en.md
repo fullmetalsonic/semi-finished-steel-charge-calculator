@@ -32,6 +32,7 @@ On desktop, the headings, section numbers, and rules share an alignment line. On
 - Korean uses `필요 소재 수 : {quantity}본 | 소재 잔량 계산기`; English uses `Required charges: {quantity} | Steel Charge Calculator`.
 - The web app updates the browser-tab title and recalculates when it becomes visible again.
 - The Windows EXE updates its window title and continues calculating while minimized.
+- When a threshold alert is active, the PC HTML tab alternates the red and yellow material-check titles every 0.8 seconds. The standalone HTML does not request browser-notification permission or send a Windows system notification.
 
 ## Language
 
@@ -43,10 +44,11 @@ On desktop, the headings, section numbers, and rules share an alignment line. On
 ## Alert settings
 
 - Keep alerts separate from the three calculation sections as one supporting row under the results.
-- Only expose a numeric threshold and a `Phone alert` toggle. The default threshold is `100` charges and the minimum is `1`. Gray with the thumb on the left means off; green with the thumb on the right means on, so the state is not confused with a text-button action.
+- Only expose a numeric threshold and an `Alert settings` toggle. The default threshold is `100` charges and the minimum is `1`. Gray with the thumb on the left means off; green with the thumb on the right means on, so the state is not confused with a text-button action.
 - On desktop and tablet, explanation stays left and input/toggle stay right. On phones, controls appear below the explanation.
 - Only start the Android foreground service while alerts are on, so its status and alert appear in the phone notification drawer. Turning on alerts below the threshold alerts immediately. Turning alerts off stops the service and immediately removes its status and alert notifications.
-- The Windows EXE shows an in-app modal and requests window restore, focus, and taskbar flashing when the threshold is reached. Confirming the modal stops flashing.
+- When the Android app is visible, it shows the in-app modal. In the background, it requests a heads-up alert when Android permission and device settings allow it, then repeats a 0.35-second vibration followed by a 0.65-second pause for 30 seconds with no warning sound. Android 13+ asks for notification permission only once, when alerts are first enabled.
+- The Windows EXE shows an in-app modal and requests window restore, focus, taskbar flashing, and a separate foreground alert window when the threshold is reached. Confirming either the in-app modal or the separate alert window stops flashing.
 - The modal contains only the target finish time, configured threshold, and current required charge quantity.
 
 ## App icon

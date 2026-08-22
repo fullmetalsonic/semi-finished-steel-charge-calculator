@@ -21,6 +21,7 @@ public final class CalcForegroundService extends Service {
     private static final String PREFS = "calculator_state";
     private static final int DEFAULT_ALARM_THRESHOLD = 100;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final AlertVibration alertVibration = new AlertVibration();
     private boolean alarmFired;
     private String channelLanguage = "";
     private final Runnable ticker = new Runnable() {
@@ -48,6 +49,7 @@ public final class CalcForegroundService extends Service {
             context.stopService(serviceIntent);
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (manager != null) manager.cancel(NOTIFICATION_ID);
+            AlertSignal.cancel(context);
         }
     }
 
@@ -67,9 +69,11 @@ public final class CalcForegroundService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public void onDestroy() {
         handler.removeCallbacks(ticker);
+        alertVibration.cancel();
         stopForeground(STOP_FOREGROUND_REMOVE);
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.cancel(NOTIFICATION_ID);
+        AlertSignal.cancel(this);
         super.onDestroy();
     }
 
@@ -90,7 +94,10 @@ public final class CalcForegroundService extends Service {
         int alarmThreshold = Math.max(1, prefs.getInt("alarmThreshold", DEFAULT_ALARM_THRESHOLD));
         boolean warning = prefs.getBoolean("alarmOn", false) && required > 0 && required <= alarmThreshold;
         boolean english = isEnglish(prefs);
-        if (!warning) alarmFired = false;
+        if (!warning) {
+            alarmFired = false;
+            AlertSignal.cancel(this);
+        }
         String title = warning
             ? (english ? "Final material check required" : "잔량 최종 확인 필요")
             : (english ? "Required charges: " + required : "필요 소재 수 : " + required + "본");
@@ -101,7 +108,8 @@ public final class CalcForegroundService extends Service {
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(title, body));
         if (warning && !alarmFired) {
             alarmFired = true;
-            vibrate();
+            AlertSignal.show(this, english, required);
+            alertVibration.start(this);
         }
     }
 
@@ -140,8 +148,4 @@ public final class CalcForegroundService extends Service {
         return "en".equals(prefs.getString("language", fallback));
     }
 
-    private void vibrate() {
-        android.os.Vibrator vibrator = getSystemService(android.os.Vibrator.class);
-        if (vibrator != null) vibrator.vibrate(android.os.VibrationEffect.createWaveform(new long[] {0, 300, 200, 300}, -1));
-    }
 }
