@@ -1,4 +1,4 @@
-# Design specification v0.2
+# Design specification v0.3
 
 ## Purpose
 
@@ -7,9 +7,18 @@ Enable a steel-mill operator to read and update the number of semi-finished stee
 ## Visual principles
 
 - Use a light neutral-gray canvas, white working area, and thin 1px separators.
-- Orange identifies setup, blue identifies current remaining material and expected finish, green identifies the target and required charge quantity, and red identifies alerts.
+- Use charcoal, gray, and white for the normal screen. Section headings and divider rules do not carry semantic colors.
+- Use blue only for editable-field focus and the remaining-material input emphasis, deep green only for the final required-charge result and additional production, and red only for alerts.
 - Large values use a numeric font with a standard zero glyph and tabular number width. Units remain smaller and clearly attached.
 - Do not use shadows, stacked cards, gradients, or decorative icons.
+- Keep the header subtitle to one operational sentence. Do not show non-decision information such as on-device processing.
+
+## Layout and hierarchy
+
+- Align every calculation-section heading to its content's left edge. Use one thin neutral-gray rule underneath and keep the heading-to-rule gap compact.
+- Show `1`, `2`, and `3` as small neutral section numbers, not prominent circular badges. The title must remain the first thing read.
+- Display remaining time and expected finish in the same charcoal `HH:MM` 24-hour format, numeric font, and size. Do not repeat explanatory helper text under those two values.
+- Reserve the largest number for required charges. Keep additional production as a smaller supporting result in the same deep green.
 
 ## Information architecture
 

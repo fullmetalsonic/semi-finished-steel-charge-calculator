@@ -5,13 +5,13 @@
   --line: #d9dee6;
   --surface: #ffffff;
   --canvas: #f7f8fa;
-  --blue: #1d5fe5;
-  --blue-soft: #eff5ff;
-  --green: #0f9e6e;
+  --blue: #2563eb;
+  --blue-soft: #f3f7ff;
+  --green: #087a5a;
   --green-soft: #effaf5;
-  --amber: #e98b00;
+  --amber: #b7791f;
   --amber-soft: #fff7e8;
-  --red: #d92d20;
+  --red: #c24135;
   --numeric-font: "Segoe UI", "Noto Sans KR", sans-serif;
   font-family: "Noto Sans KR", "Segoe UI", sans-serif;
   color: var(--ink);

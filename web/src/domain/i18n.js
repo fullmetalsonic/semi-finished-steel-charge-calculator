@@ -1,7 +1,7 @@
 const STRINGS = {
   ko: {
     appTitle: "소재 잔량 계산기",
-    appSubtitle: "작업 종료 시각 기준 장입량 계산 · 모든 계산은 이 기기에서 처리",
+    appSubtitle: "작업 종료 시각 기준 장입량 계산",
     dynamicTitle: "필요 소재 수 : {quantity}본 | 소재 잔량 계산기",
     clockLabel: "현재 시각",
     setup: "기준 설정",
@@ -23,7 +23,7 @@ const STRINGS = {
     minute: "분",
     apply: "적용",
     alarmTitle: "잔량 최종 확인 알림",
-    alarmDescription: "켜면 기준 이하에서 앱 경고와 알림을 표시합니다. 끄면 상태 알림도 제거합니다.",
+    alarmDescription: "설정한 기준 이하가 되면 알려줍니다.",
     alarmThreshold: "알림 기준",
     chargesOrLess: "본 이하",
     alarmOn: "알림 켜짐",
@@ -50,7 +50,7 @@ const STRINGS = {
   },
   en: {
     appTitle: "Steel Charge Calculator",
-    appSubtitle: "Reheating-furnace planning · calculations stay on this device",
+    appSubtitle: "Reheating-furnace charge planning",
     dynamicTitle: "Required charges: {quantity} | Steel Charge Calculator",
     clockLabel: "Current time",
     setup: "Setup",
@@ -72,7 +72,7 @@ const STRINGS = {
     minute: "Minute",
     apply: "Apply",
     alarmTitle: "Final material check alert",
-    alarmDescription: "When enabled, shows an app warning and notification at the threshold. Disabling it also removes the status notification.",
+    alarmDescription: "Alerts when the configured threshold is reached.",
     alarmThreshold: "Alert threshold",
     chargesOrLess: "pcs or less",
     alarmOn: "Alert on",

@@ -380,3 +380,43 @@ scripts/             # 웹 자산 동기화 및 검증
 - Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.8`.
 - GitHub Release에서 HTML·APK·EXE를 다시 내려받아 위의 로컬 SHA-256과 각각 일치함을 확인했다.
 - GitHub Pages 배포 실행 `32548655704` 성공을 확인했고, 공개 페이지 HTTP 200과 실제 배포 JavaScript의 `Alert settings`, 빨강 경고 탭 제목 문자열, 브라우저 권한 요청 코드 부재를 확인했다.
+
+## 2026-08-22 - 다음 UI 정돈 작업(로컬, 미배포)
+
+### 반영 내용
+
+- 기존 PC 3열·태블릿 2열·휴대폰 1열 구조는 유지했다. 세 섹션 제목을 모두 콘텐츠 시작선에 맞추고, 큰 색상 원형 번호를 작은 중성 번호로 바꿨다. 제목·밑줄 영역과 콘텐츠 시작 간격도 줄였다.
+- 섹션별 주황·파랑·초록 제목 색을 제거했다. 일반 화면은 먹색·회색·흰색으로 정리하고, 파랑은 입력 강조·포커스, 짙은 초록은 필요 소재 수·추가 생산량, 빨강은 경고에만 남겼다.
+- 잔여 시간과 종료 예정 시간을 같은 `HH:MM` 24시간 표기·글꼴·크기로 통일하고, 중복 보조 문구를 제거했다.
+- 상단의 `모든 계산은 이 기기에서 처리` 문구를 삭제했다. 알림 설명도 `설정한 기준 이하가 되면 알려줍니다.`로 짧게 바꿨다.
+- `docs/DESIGN_SPEC.md`와 영문판을 v0.3으로 올려 위계를 고정했고, README가 참조하는 한·영 대시보드 스크린샷도 새 화면으로 갱신했다.
+
+### 검증 결과
+
+- 웹 단위 테스트 8개 PASS, Sites 정적 배포 테스트 4개 PASS, Vite 프로덕션 빌드 PASS.
+- 단일 HTML 미리보기(v0.1.9 로컬 산출물)에서 한·영 PC 화면을 실제 렌더링했다. 제목·구분선의 좌측 기준선, 동일한 `HH:MM` 시간 표기, 색상 역할을 스크린샷으로 확인했다.
+- 알림 상태 시험에서 탭 제목 두 프레임이 교체되고, 단일 HTML에 브라우저 알림 권한 요청 코드가 없는 것을 다시 확인했다.
+
+### 산출물 상태와 다음 단계
+
+- Android 내장 웹 자산을 새 빌드와 동기화했고, `:app:assembleDebug :app:lintDebug`가 BUILD SUCCESSFUL로 끝났다. Android 내장 `index.html`과 웹 빌드의 SHA-256도 일치한다.
+- Windows `npm run dist:win` 패키징이 성공했고, `win-unpacked/resources/web/index.html`과 웹 빌드의 SHA-256도 일치한다.
+- 이 기록 시점에는 소스·문서·스크린샷·내장 자산과 `v0.1.9` 단일 HTML 미리보기만 로컬 상태다. GitHub Pages와 Release의 공개 HTML·APK·EXE는 아직 새 UI로 배포하지 않았다. 사용자가 승인하면 버전 번호를 정한 뒤 세 공개 산출물을 함께 갱신한다.
+
+## 2026-08-22 - v0.1.9 UI 정돈 릴리스 준비
+
+### 반영 내용
+
+- 세 계산 영역의 제목·밑줄을 좌측 기준선에 맞추고, 큰 색상 번호 배지를 작은 중성 번호로 교체했다.
+- 일반 화면은 먹색·회색·흰색으로 통일했다. 파랑은 수정 입력, 짙은 초록은 필요 소재 수와 추가 생산량, 빨강은 경고에만 사용한다.
+- 잔여 시간과 종료 예정 시간을 동일한 `HH:MM` 표기·글꼴·크기로 통일하고, 중복 보조 문구와 `모든 계산은 이 기기에서 처리` 문구를 제거했다.
+- `v0.1.9`: Android versionCode `9`, versionName `0.1.9`, Windows 패키지 `0.1.9`로 정렬했다.
+
+### 검증 및 로컬 배포 산출물
+
+- 웹 단위 테스트 8개 PASS, Sites 정적 배포 테스트 4개 PASS, 단일 HTML 생성 PASS.
+- 한·영 PC, 900px 태블릿, 390px 휴대폰 폭을 실제 Chrome 렌더링으로 확인했다. 단일 HTML의 경고 탭 제목 두 프레임 교체 및 브라우저 알림 권한 요청 코드 부재도 확인했다.
+- Android `:app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL, Windows `npm run dist:win` PASS. 두 플랫폼에 포함된 `index.html`은 웹 빌드와 SHA-256 일치 PASS.
+- HTML `semi-finished-steel-charge-calculator-v0.1.9.html`: SHA-256 `6B03CD44791EA761C265022CD7BAAA3055CD5B2E5C582392DA3B845B373CA737`.
+- APK `semi-finished-steel-charge-calculator-v0.1.9.apk`: SHA-256 `3DED1DADB0B4CD3495CFF2B88C6BB91136EDE8AC0B3C39DC0D94584C2E737DA2`.
+- EXE `semi-finished-steel-charge-calculator-setup-v0.1.9.exe`: SHA-256 `FE7D4996B6D0A8118C45896FAFDCAED46B4616AA14F258723CF1295F4205B498`.
