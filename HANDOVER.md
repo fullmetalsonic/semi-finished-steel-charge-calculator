@@ -244,3 +244,12 @@ scripts/             # 웹 자산 동기화 및 검증
 - GitHub Release: `v0.1.3` (`https://github.com/fullmetalsonic/sojae-remaining-calculator/releases/tag/v0.1.3`). 독립 HTML, 오프라인 ZIP, Android Debug APK, Windows 설치 EXE를 모두 업로드했다.
 - 업로드 직전 SHA-256: HTML `9BD91E00B0BA2EA4806E8583C8558F3B1EB73D07413ECECA826A39C8096B99D4`, ZIP `D396FCE399B1CEE52FB2DFA0F7275A0E6D443C96CF7774943A74B7557E61F9EC`, APK `EEABD1C16621164FBB4158726467F2A70F193824FC348D11191AE81FEDC6936F`, EXE `F10C2AAACCDE6B9ADD5643B54D0A707F38EA38B1828D9FA74AC96F40CEB25F89`.
 - 주의: APK는 Debug 서명본이며, Windows EXE는 코드 서명되지 않아 SmartScreen 경고가 표시될 수 있다. 실기기 Android와 실제 최소화된 Windows EXE의 동작 검증은 계속 남아 있다.
+
+## 2026-08-22 - v0.1.4 오프라인 HTML 빈 화면 수정
+
+- 사용자 재현으로 v0.1.3 오프라인 ZIP의 단일 HTML이 Chrome `file://` 실행에서 빈 화면임을 확인했다. ZIP에 HTML 하나만 있는 것은 CSS·JavaScript를 HTML에 인라인한 정상 구조였으며, `assets` 폴더 누락이 원인은 아니다.
+- 원인은 `scripts/build-standalone-html.mjs`가 Vite의 `<script type="module">`을 일반 `<script>`로 바꾼 것이었다. 일반 스크립트는 `#root` 요소가 파싱되기 전에 실행되어 React 화면을 붙이지 못한다.
+- 생성기는 인라인할 때도 `type="module"`을 유지하도록 수정했다. `RELEASE_VERSION` 환경 변수로 오프라인 패키지 파일명만 별도 지정할 수 있게 했고, ZIP 생성 스크립트도 같은 버전을 사용한다. 웹사이트·Android APK·Windows EXE 코드는 변경하지 않았다.
+- 실제 Chrome headless `file://` 비교 검증 결과: v0.1.3은 `app-shell` 미렌더링, v0.1.4는 `app-shell`·`필요 소재 수` 렌더링 확인. v0.1.4 HTML에는 외부 `assets/` 참조가 없고 ZIP에는 HTML 하나만 포함된다.
+- `npm run test:unit` 5개 PASS, `npm run test:sites` 4개 PASS, 인라인 모듈 JavaScript 구문 검사 PASS. v0.1.4 HTML·ZIP의 최종 해시와 GitHub Release 주소는 업로드 완료 뒤 이어서 기록한다.
+- 검증 화면에서 1440px 폭의 `잔여 시간` 값이 줄바꿈되는 기존 UI 문제를 별도로 발견했다. 이번 오프라인 빈 화면 수정 범위에는 포함하지 않았으며, 다음 UI 보완 시 재현·수정한다.
