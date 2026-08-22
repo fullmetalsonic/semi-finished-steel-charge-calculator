@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/sitemap.xml

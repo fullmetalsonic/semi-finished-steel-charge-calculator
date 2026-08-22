@@ -1,0 +1,48 @@
+# Design specification v0.1
+
+## Purpose
+
+Enable a steel-mill operator to read and update the number of semi-finished steel charges required until the target finish time quickly. Numeric clarity and prevention of input errors take priority over decoration.
+
+## Visual principles
+
+- Use a light neutral-gray canvas, white working area, and thin 1px separators.
+- Orange identifies setup, blue identifies current remaining material and expected finish, green identifies the target and required charge quantity, and red identifies alerts.
+- Large values use a numeric font with a standard zero glyph and tabular number width. Units remain smaller and clearly attached.
+- Do not use shadows, stacked cards, gradients, or decorative icons.
+
+## Information architecture
+
+1. Setup: pitch in seconds and extra inspection in minutes.
+2. Remaining material and expected finish: editable remaining charge count, calculated remaining time, and expected finish time.
+3. Charge quantity until the target finish: editable target finish time, required charge quantity, and additional production.
+
+On desktop, the headings, section numbers, and rules share an alignment line. On tablets, setup occupies the first two columns and the other information uses two columns. On phones, all three sections stack in one column.
+
+## Time selection
+
+- Use a 24-hour clock.
+- The default is `18:25`.
+- Only 5-minute intervals are selectable.
+- The two presets are `06:25` and `18:25`.
+- Desktop uses a field-adjacent popup, tablets use a wider popup, and phones use a bottom selection sheet.
+
+## Dynamic title
+
+- Format: `Required charges: {quantity} | Semi-Finished Steel Charge Calculator`.
+- The web app updates the browser-tab title and recalculates when it becomes visible again.
+- The Windows EXE updates its window title and continues calculating while minimized.
+
+## Alert settings
+
+- Keep alerts separate from the three calculation sections as one supporting row under the results.
+- Only expose a numeric threshold and an on/off switch. The default threshold is `100` charges and the minimum is `1`.
+- On desktop and tablet, explanation stays left and input/toggle stay right. On phones, controls appear below the explanation.
+- When the required charge quantity reaches the threshold with alerts on, use the browser or Android foreground notification alert state. Turning on alerts below the threshold alerts immediately.
+- The Windows EXE shows an in-app modal and requests window restore, focus, and taskbar flashing when the threshold is reached. Confirming the modal stops flashing.
+- The modal contains only the target finish time, configured threshold, and current required charge quantity.
+
+## App icon
+
+- The launcher icon uses the approved concept: a deep emerald background, a semi-finished steel billet, a small clock, and an orange heat source. Clock marks appear once at 12, 3, 6, and 9 o'clock.
+- The raster source is placed inside the safe area of the Android adaptive icon. A separate monochrome icon follows Android status-bar rules for notifications.

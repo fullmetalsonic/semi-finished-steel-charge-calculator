@@ -277,3 +277,11 @@ scripts/             # 웹 자산 동기화 및 검증
 - 사용자의 명시 요청에 따라 v0.1.3·v0.1.4 Release에 있던 ZIP 자산만 삭제했다. 각 이전 릴리스의 설명도 남은 파일과 최신 v0.1.5 링크에 맞춰 정리했다.
 - GitHub Release에서 새 HTML을 실제로 다시 내려받아 해시 일치와 Chrome `file://` 앱 화면 렌더링을 확인했다.
 - README의 빠른 사용 안내도 최신 릴리스에서 HTML·APK·EXE를 함께 받도록 정정했다.
+
+## 2026-08-22 - 공개 프로젝트 영문 검색성·저장소 이전 준비
+
+- 사용자가 `semi-finished-steel-charge-calculator` 이름으로 GitHub 저장소·Pages 주소 이전을 승인했다. 이 명칭은 billet·bloom·slab의 공통 분류인 semi-finished steel과 재가열로 장입 재료를 뜻하는 charge를 함께 담는다.
+- 첫 화면 README는 한국어·영어를 나란히 표기하고, 계산·디자인·오프라인·릴리스 문서는 각각 `.en.md` 영어판을 별도 추가했다. `docs/README.md`가 두 언어 문서를 한눈에 연결한다.
+- 웹 페이지에는 한·영 설명, canonical URL, Open Graph, Twitter card, `WebApplication` JSON-LD, robots.txt, sitemap.xml을 추가했다. 새 주소는 `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`다.
+- 웹 단위 테스트 5개와 Sites 정적 배포 테스트 4개가 PASS했으며, 프로덕션 빌드에 새 메타데이터·robots·sitemap 포함을 확인했다. Android 내장 `index.html`도 웹 빌드와 해시 일치한다.
+- 실제 GitHub 저장소 이전, 새 Pages 배포, 기존 릴리스·링크 자동 이전 여부 확인은 다음 단계에서 기록한다.

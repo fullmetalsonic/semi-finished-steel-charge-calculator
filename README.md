@@ -1,22 +1,33 @@
-# 소재 잔량 계산기
+# 소재 잔량 계산기 / Semi-Finished Steel Charge Calculator
 
-제철소 작업 종료 시각에 맞춰 장입할 소재 수와 생산량을 계산하는 오프라인 우선 도구다.
+제철소 재가열로 작업에서 목표 종료 시각까지 장입할 소재 수와 예상 생산량을 계산하는 오프라인 우선 도구입니다. 빌렛(billet)과 브룸(bloom)처럼 가열로에 장입하는 반제품 철강 소재를 대상으로 합니다.
 
-## 빠른 사용
+An offline-first calculator for steel-mill reheating operations. It calculates the number of semi-finished steel charges and the estimated production required until a selected finish time. It is intended for reheating-furnace material such as billets and blooms.
 
-- 웹: `https://fullmetalsonic.github.io/sojae-remaining-calculator/`
-- 다운로드: GitHub의 [최신 릴리스](https://github.com/fullmetalsonic/sojae-remaining-calculator/releases/latest)에서 단일 HTML, Android APK, Windows EXE를 선택한다.
-- HTML: `sojae-remaining-calculator-v*.html`은 파일 하나만 내려받아 더블클릭하면 된다. 자세한 방법은 [오프라인 HTML 안내](docs/OFFLINE_GUIDE.md)를 참고한다.
+## 빠른 사용 / Quick start
 
-## 1차 버전 구성
+- 웹 / Web: `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`
+- 다운로드 / Downloads: [최신 릴리스 / Latest release](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/latest)에서 단일 HTML, Android APK, Windows EXE를 선택합니다.
+- HTML: 파일 하나를 내려받아 Chrome 또는 Edge에서 더블클릭해 사용합니다. 인터넷 연결은 계산에 필요하지 않습니다. 자세한 내용: [한국어 안내](docs/OFFLINE_GUIDE.md) · [English guide](docs/OFFLINE_GUIDE.en.md)
 
-- `web/`: 반응형 React 웹 앱. 브라우저·GitHub Pages의 기준 소스.
-- `android/`: 같은 웹 결과물을 포함하는 Android WebView 앱.
-- `desktop/`: Windows EXE(Electron) 앱. 최소화 중 계산·창 제목 갱신을 지원.
-- `docs/`: 디자인, 계산식, 릴리스 점검표.
-- `scripts/`: 웹 빌드와 Android 자산 동기화.
+## 주요 기능 / Key features
 
-## 실행
+- 5분 단위 목표 종료 시각 및 `06:25`·`18:25` 빠른 선택 / 5-minute finish-time selection with `06:25` and `18:25` presets
+- 필요 장입 본수와 추가 생산량 자동 계산 / Automatic charge-count and production calculation
+- 설정 가능한 잔량 경고 / Configurable low-remaining-material alert
+- 반응형 웹, Android APK, Windows EXE / Responsive web app, Android APK, and Windows EXE
+- 단일 HTML 오프라인 실행 / Standalone offline HTML execution
+
+## 문서 / Documentation
+
+| 한국어 | English |
+| --- | --- |
+| [계산 명세](docs/CALCULATION_SPEC.md) | [Calculation specification](docs/CALCULATION_SPEC.en.md) |
+| [디자인 기획서](docs/DESIGN_SPEC.md) | [Design specification](docs/DESIGN_SPEC.en.md) |
+| [오프라인 HTML 안내](docs/OFFLINE_GUIDE.md) | [Offline HTML guide](docs/OFFLINE_GUIDE.en.md) |
+| [릴리스 점검표](docs/RELEASE_CHECKLIST.md) | [Release checklist](docs/RELEASE_CHECKLIST.en.md) |
+
+## 개발 / Development
 
 ```powershell
 cd web
@@ -24,21 +35,14 @@ npm install
 npm run dev
 ```
 
-## 계산 기준
+`web/` is the responsive React source, `android/` packages the same web build in a WebView, and `desktop/` packages it as a Windows Electron app.
 
-- 기본 Pitch: 88초
-- 기본 목표 종료: 18:25
-- 목표 시간 분 단위: 5분
-- 빠른 선택: 06:25, 18:25
-- 1본: 1.8ton
-- 알림: 켜기/끄기와 기준 본수를 설정 가능 (기본 100본). 기준 이하에서 켜도 즉시 팝업으로 확인하며, 같은 목표 종료 시각에는 한 번만 경고한다.
+## 용어 / Terminology
 
-상세 계산식은 [docs/CALCULATION_SPEC.md](docs/CALCULATION_SPEC.md)를, UI 유지 기준은 [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md)를 참고한다.
+`Semi-finished steel` covers steel products such as billets, blooms, and slabs. In the reheating-furnace context, a material loaded into the furnace is a `charge`. The project uses **Semi-Finished Steel Charge Calculator** as its English name.
 
-## 공개 사용
+## 공개 사용과 주의 / Open use and notice
 
-이 프로젝트는 [MIT License](LICENSE)로 공개한다. 현장 장입·설비 운전의 최종 판단은 현장 절차와 담당자의 확인이 우선한다.
+This project is released under the [MIT License](LICENSE). It supports calculation only; final charging and operating decisions must follow the site procedure and the responsible operator's confirmation.
 
-## 주의
-
-이 도구는 입력된 값으로 계산을 보조한다. 실제 장입·설비 운전 판단은 현장 절차와 담당자의 확인이 우선한다.
+이 도구는 계산을 보조합니다. 실제 장입·설비 운전의 최종 판단은 현장 절차와 담당자의 확인이 우선합니다.
