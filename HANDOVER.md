@@ -236,3 +236,11 @@ scripts/             # 웹 자산 동기화 및 검증
 - 단일 HTML에 `assets/` 외부 참조가 남지 않은 것, ZIP에 HTML 하나만 든 것, 인라인 JavaScript 구문 검사를 확인했다.
 - 이 환경의 브라우저 보안 정책은 `file://` URL 직접 열기를 차단하므로, 더블클릭 실행 화면의 실제 브라우저 검증은 수행하지 못했다. 우회하지 않았으며 정적 독립성·구문 검사로만 확인했다.
 - v0.1.3 배포 파일의 최종 해시는 GitHub Release 업로드 직전에 다시 확인한다. 실제 공개 저장소·Pages 배포·Release 생성 결과는 완료 뒤 이 문서에 추가 기록한다.
+
+## 2026-08-22 - v0.1.3 공개 배포 완료
+
+- 공개 저장소: `https://github.com/fullmetalsonic/sojae-remaining-calculator` (public, `main`).
+- GitHub Pages: `https://fullmetalsonic.github.io/sojae-remaining-calculator/`. 첫 실행은 Pages 사이트 미활성화로 `configure-pages`에서 실패했으나, GitHub Pages API로 빌드 방식을 `workflow`로 활성화한 뒤 재실행했다. 재실행 워크플로 `32544170316`은 모든 단계 성공했고, HTTPS 주소에서 HTTP 200·문서 제목·앱 루트 요소를 확인했다.
+- GitHub Release: `v0.1.3` (`https://github.com/fullmetalsonic/sojae-remaining-calculator/releases/tag/v0.1.3`). 독립 HTML, 오프라인 ZIP, Android Debug APK, Windows 설치 EXE를 모두 업로드했다.
+- 업로드 직전 SHA-256: HTML `9BD91E00B0BA2EA4806E8583C8558F3B1EB73D07413ECECA826A39C8096B99D4`, ZIP `D396FCE399B1CEE52FB2DFA0F7275A0E6D443C96CF7774943A74B7557E61F9EC`, APK `EEABD1C16621164FBB4158726467F2A70F193824FC348D11191AE81FEDC6936F`, EXE `F10C2AAACCDE6B9ADD5643B54D0A707F38EA38B1828D9FA74AC96F40CEB25F89`.
+- 주의: APK는 Debug 서명본이며, Windows EXE는 코드 서명되지 않아 SmartScreen 경고가 표시될 수 있다. 실기기 Android와 실제 최소화된 Windows EXE의 동작 검증은 계속 남아 있다.
