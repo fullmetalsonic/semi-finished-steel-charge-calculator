@@ -344,3 +344,9 @@ scripts/             # 웹 자산 동기화 및 검증
 ### 남은 검증
 
 - 실제 Android 기기에서 이전 버전의 지속 알림이 새 APK 설치·앱 실행 뒤 토글 꺼짐으로 즉시 사라지는지, 켜면 다시 나타나는지 확인해야 한다. Android 시스템이 포그라운드 서비스 중지 직후 알림을 제거하는 실제 화면 검증은 이 환경에서 할 수 없다.
+
+### 공개 배포 완료
+
+- Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.7`.
+- GitHub Pages 배포 실행 `32547080889` 성공과 실제 배포 번들의 한국어·영어 `휴대폰 알림 / Phone alert` 토글 문구를 확인했다.
+- GitHub Release에서 다시 내려받아 확인한 SHA-256: HTML `DBDAD6114801BD79AD035EF38166BD5AA76C9C0570F4A21E8D515E01C14C9302`, APK `09D9088F9DEFFC9FABB2181198ECEAC050392627670AE5536BF897C9D2645D61`, EXE `627D55017B7D1105B79E9373EB6A74A98AAB7584190DD836B75CB848EE2E614B`.
