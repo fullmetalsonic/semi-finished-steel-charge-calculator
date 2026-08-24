@@ -1,4 +1,4 @@
-# Design specification v0.5
+# Design specification v0.6
 
 ## Purpose
 
@@ -48,10 +48,11 @@ On desktop, the headings, section numbers, and rules share an alignment line, an
 
 ## Language
 
-- The default follows the device's first system language: Korean (`ko`) selects Korean; every other language selects English.
-- The footer selector offers System default, Korean, and English. Its choice stays only in that device's local storage.
-- Browser-tab titles, Windows EXE window titles, and Android foreground notifications use the same selected language as the screen.
+- The default follows the device's first system language: `ko`, `zh`, `id`, and `hi` select Korean, Simplified Chinese, Indonesian, and Hindi respectively; every other language selects English.
+- The footer selector offers System default, Korean, English, Simplified Chinese, Indonesian, and Hindi. Its choice stays only in that device's local storage, and a manual choice takes precedence over the system default.
+- Browser-tab titles, Windows EXE and alert-window titles, and Android foreground and popup notifications use the same selected language as the screen.
 - Numeric and duration labels follow the selected language, while the calculation and 24-hour time selection stay unchanged.
+- The public-source country scope and the limit of proactive India support are recorded in [Language support and research scope](LANGUAGE_SUPPORT.md).
 
 ## Alert settings
 

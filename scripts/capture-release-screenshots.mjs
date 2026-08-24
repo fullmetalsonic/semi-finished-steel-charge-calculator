@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const version = process.env.RELEASE_VERSION ?? "0.1.12";
+const version = process.env.RELEASE_VERSION ?? "0.1.13";
 const chrome = process.env.CHROME_PATH ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const windowSize = process.env.CAPTURE_WINDOW_SIZE ?? "1440,1000";
 const remainingQuantity = process.env.CAPTURE_REMAINING_QUANTITY ?? "120";
@@ -101,6 +101,11 @@ try {
   await client.command("Page.navigate", { url: pathToFileURL(html).href });
   await sleep(1_500);
 
+  const languageOptions = JSON.parse(await evaluate("JSON.stringify(Array.from(document.querySelectorAll('.language-selector option')).map((option) => option.value))"));
+  if (JSON.stringify(languageOptions) !== JSON.stringify(["auto", "ko", "en", "zh", "id", "hi"])) {
+    throw new Error("Language selector options did not match the supported language list.");
+  }
+
   const legacyState = stateFor("ko");
   delete legacyState.settingsStorageVersion;
   await setStateAndReload(legacyState);
@@ -111,6 +116,23 @@ try {
   await capture(resolve(root, "docs", "images", "dashboard-ko.png"));
   await setStateAndReload(stateFor("en"));
   await capture(resolve(root, "docs", "images", "dashboard-en.png"));
+
+  const localizedScreens = [
+    ["zh", "坯料余量计算器", "dashboard-zh.png"],
+    ["id", "Kalkulator Material", "dashboard-id.png"],
+    ["hi", "स्टील चार्ज शेष कैलकुलेटर", "dashboard-hi.png"],
+  ];
+  const renderedLanguages = {};
+  for (const [languageMode, expectedTitle, fileName] of localizedScreens) {
+    await setStateAndReload(stateFor(languageMode));
+    const rendered = await evaluate(`JSON.stringify({ language: document.documentElement.lang, title: document.querySelector('.app-header h1')?.textContent })`);
+    const result = JSON.parse(rendered);
+    if (result.language !== languageMode || result.title !== expectedTitle) {
+      throw new Error(`Localized ${languageMode} UI did not render as expected.`);
+    }
+    renderedLanguages[languageMode] = result;
+    await capture(resolve(root, "docs", "images", fileName));
+  }
 
   const target = new Date(Date.now() + 5 * 60 * 1_000);
   const alertState = {
@@ -127,7 +149,7 @@ try {
   const secondTitle = await evaluate("document.title");
   const hasBrowserPermissionRequest = await evaluate("document.documentElement.innerHTML.includes('Notification.requestPermission')");
   const hasAppShell = await evaluate("Boolean(document.querySelector('.app-shell'))");
-  console.log(JSON.stringify({ migratedRemainingQuantity, firstTitle, secondTitle, hasAppShell, hasBrowserPermissionRequest }));
+  console.log(JSON.stringify({ migratedRemainingQuantity, languageOptions, renderedLanguages, firstTitle, secondTitle, hasAppShell, hasBrowserPermissionRequest }));
   client.close();
 } finally {
   chromeProcess.kill();

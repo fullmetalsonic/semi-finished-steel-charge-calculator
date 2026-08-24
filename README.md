@@ -19,12 +19,13 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 - 환경별 경고: HTML 탭 점멸, Android 팝업·30초 진동, Windows 전면 경고창 / Environment-specific alerts: HTML tab attention, Android popup/vibration, Windows foreground alert window
 - 반응형 웹, Android APK, Windows EXE / Responsive web app, Android APK, and Windows EXE
 - 단일 HTML 오프라인 실행 / Standalone offline HTML execution
+- 시스템 자동·수동 언어 선택: 한국어, English, 简体中文, Bahasa Indonesia, हिन्दी / System-auto and manual language selection: Korean, English, Simplified Chinese, Indonesian, and Hindi
 
 ## 언어와 화면 / Language and screenshots
 
-기본값은 기기의 시스템 언어를 따른다. 하단의 **언어 / Language** 선택에서 한국어 또는 English로 고정할 수 있으며, 선택값은 이 기기에만 저장된다. 브라우저 탭·Windows EXE 창 제목·Android 포그라운드 알림도 선택한 언어를 따른다.
+기본값은 기기의 시스템 언어를 따른다. `ko`·`zh`·`id`·`hi`는 각각 한국어·중국어 간체·인도네시아어·힌디어를 자동 선택하며, 그 밖의 언어는 English를 사용한다. 하단의 **언어 / Language** 선택에서 시스템 기본·한국어·English·简体中文·Bahasa Indonesia·हिन्दी로 고정할 수 있으며, 선택값은 이 기기에만 저장된다. 브라우저 탭·Windows EXE 창·경고창·Android 알림도 선택한 언어를 따른다. [조사 범위와 언어 지원](docs/LANGUAGE_SUPPORT.md)을 확인하세요.
 
-By default, the app follows the device's system language. Use the **언어 / Language** selector in the footer to lock Korean or English; the choice is stored only on that device. Browser tabs, the Windows EXE title, and Android foreground notifications use the selected language too.
+By default, the app follows the device's system language. `ko`, `zh`, `id`, and `hi` automatically select Korean, Simplified Chinese, Indonesian, and Hindi respectively; other languages use English. Use the **언어 / Language** selector in the footer to lock System default, Korean, English, Simplified Chinese, Indonesian, or Hindi. The choice is stored only on that device. Browser tabs, Windows EXE and alert-window titles, and Android notifications use the selected language too. See [research scope and language support](docs/LANGUAGE_SUPPORT.md).
 
 ## 알림 동작 / Alert behavior
 
@@ -48,6 +49,7 @@ By default, the app follows the device's system language. Use the **언어 / Lan
 | [디자인 기획서](docs/DESIGN_SPEC.md) | [Design specification](docs/DESIGN_SPEC.en.md) |
 | [오프라인 HTML 안내](docs/OFFLINE_GUIDE.md) | [Offline HTML guide](docs/OFFLINE_GUIDE.en.md) |
 | [상세 사용 안내](docs/USER_GUIDE.html) | [Detailed user guide](docs/USER_GUIDE.en.html) |
+| [언어 지원 및 조사 범위](docs/LANGUAGE_SUPPORT.md) | [Language support and research scope](docs/LANGUAGE_SUPPORT.md) |
 | [디버그·재발 방지 대장](docs/DEBUG_LOG.md) | Debug and recurrence-prevention log |
 | [릴리스 점검표](docs/RELEASE_CHECKLIST.md) | [Release checklist](docs/RELEASE_CHECKLIST.en.md) |
 

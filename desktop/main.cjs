@@ -4,7 +4,7 @@ const { closeAlarmWindow, showAlarmWindow } = require("./alarm-window.cjs");
 
 let mainWindow;
 
-function raiseAlarmWindow(title, message) {
+function raiseAlarmWindow(title, message, language) {
   if (!mainWindow || mainWindow.isDestroyed()) return false;
   if (mainWindow.isMinimized()) mainWindow.restore();
   if (!mainWindow.isVisible()) mainWindow.show();
@@ -15,6 +15,7 @@ function raiseAlarmWindow(title, message) {
     parent: mainWindow,
     title,
     message,
+    language,
     onClosed: () => mainWindow?.flashFrame(false),
   });
   return true;
@@ -44,7 +45,7 @@ function createWindow() {
 app.setAppUserModelId("com.sojaecalc.desktop");
 app.whenReady().then(() => {
   ipcMain.on("desktop:set-window-title", (_event, title) => mainWindow?.setTitle(title));
-  ipcMain.handle("desktop:raise-alarm", (_event, title, message) => raiseAlarmWindow(title, message));
+  ipcMain.handle("desktop:raise-alarm", (_event, title, message, language) => raiseAlarmWindow(title, message, language));
   ipcMain.on("desktop:clear-alarm-attention", () => {
     closeAlarmWindow();
     mainWindow?.flashFrame(false);

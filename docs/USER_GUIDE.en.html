@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Steel Charge Calculator User Guide | v0.1.12</title>
+    <title>Steel Charge Calculator User Guide | v0.1.13</title>
     <style>
       :root { color-scheme: light; --ink: #1d2939; --muted: #58677a; --line: #d7dee8; --blue: #2563eb; --green: #087f5b; --amber: #c27a00; --surface: #fff; --canvas: #f5f7fa; }
       * { box-sizing: border-box; } body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.65 Arial, sans-serif; }
@@ -18,7 +18,7 @@
   <body>
     <main>
       <h1>Steel Charge Calculator User Guide</h1>
-      <p class="eyebrow">Semi-Finished Steel Charge Calculator · v0.1.12</p>
+      <p class="eyebrow">Semi-Finished Steel Charge Calculator · v0.1.13</p>
       <p>This offline support tool calculates the number of semi-finished steel charges and estimated production required until a target finish time in reheating-furnace work. It can be used for billets, blooms, and similar material loaded into the furnace.</p>
       <div class="notice"><strong>Important:</strong> This tool supports calculation only. Site procedures and the responsible operator's confirmation take priority for actual charging and equipment operation.</div>
 
@@ -29,7 +29,14 @@
         <li>Inputs and language settings are stored only in that browser on that device.</li>
       </ol>
 
-      <h2>2. Screen and inputs</h2>
+      <h2>2. Language selection</h2>
+      <ul>
+        <li>The default follows the device's first system language. <code>ko</code>, <code>zh</code>, <code>id</code>, and <code>hi</code> automatically select Korean, Simplified Chinese, Indonesian, and Hindi; other languages display in English.</li>
+        <li>Use the footer <strong>Language</strong> drop-down to select System default, Korean, English, Simplified Chinese, Indonesian, or Hindi. A manual choice takes precedence over the system default.</li>
+        <li>Browser tabs, Windows EXE alert windows, and Android notifications use the same selected language. See <a href="LANGUAGE_SUPPORT.md">Language support and research scope</a> for the public-source country scope.</li>
+      </ul>
+
+      <h2>3. Screen and inputs</h2>
       <img class="shot" src="images/dashboard-en.png" alt="English Steel Charge Calculator screen" />
       <table>
         <thead><tr><th>Item</th><th>Meaning and input</th></tr></thead>
@@ -43,10 +50,10 @@
         </tbody>
       </table>
 
-      <h2>3. Example</h2>
+      <h2>4. Example</h2>
       <p>Enter a <strong>Pitch</strong> of <strong>88 seconds</strong>, <strong>Extra inspection</strong> of <strong>0 minutes</strong>, and <strong>Remaining quantity</strong> of <strong>120</strong>. Select <strong>18:25</strong> as the target finish time. Remaining duration and expected finish time appear when a remaining quantity is provided. Required charges and production update immediately when the target time changes.</p>
 
-      <h2>4. Alert settings</h2>
+      <h2>5. Alert settings</h2>
       <ul>
         <li>Set the threshold and enable the <strong>Alert settings</strong> toggle.</li>
         <li><strong>Standalone HTML on PC:</strong> It does not request Windows or browser-notification permission. At the threshold, the browser tab title alternates between red and yellow warning messages.</li>
@@ -54,7 +61,7 @@
         <li><strong>Windows EXE:</strong> It brings up a separate foreground warning window at the threshold.</li>
       </ul>
 
-      <h2>5. Windows shortcut icon</h2>
+      <h2>6. Windows shortcut icon</h2>
       <p>Windows Explorer displays the browser-associated icon for an HTML file. Use <code>assets/icons/steel-charge-calculator.ico</code> for an HTML <strong>shortcut</strong>.</p>
       <ol>
         <li>Right-click the HTML file and choose <strong>Create shortcut</strong>.</li>
@@ -63,7 +70,7 @@
       </ol>
       <p>An icon inside the HTML can only appear as a browser <strong>tab icon</strong>; it cannot replace Explorer's per-file HTML icon.</p>
 
-      <h2>6. Corrections and limits</h2>
+      <h2>7. Corrections and limits</h2>
       <ul>
         <li>Correct any value directly in its input field; results update immediately.</li>
         <li>When remaining quantity is blank, remaining duration and expected finish show <code>—</code>. Required charges for the selected target are still calculated.</li>

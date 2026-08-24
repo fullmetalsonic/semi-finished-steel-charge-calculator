@@ -89,7 +89,7 @@ export function App() {
     });
     setSettings((current) => ({ ...current, acknowledgedAlarmCycle: alert.cycleId }));
     setAlarmNotice(message);
-    window.desktopBridge?.raiseAlarm?.(t("notificationTitle"), message);
+    window.desktopBridge?.raiseAlarm?.(t("notificationTitle"), message, language);
   }, [language, setSettings, t]);
 
   const { activeAlert, dismissAlert } = useAlarmAlert({

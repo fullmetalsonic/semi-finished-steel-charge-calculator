@@ -10,7 +10,7 @@ function closeAlarmWindow() {
   if (isOpen()) alarmWindow.close();
 }
 
-function showAlarmWindow(BrowserWindow, { parent, title, message, onClosed }) {
+function showAlarmWindow(BrowserWindow, { parent, title, message, language, onClosed }) {
   if (!isOpen()) {
     alarmWindow = new BrowserWindow({
       width: 460,
@@ -38,7 +38,7 @@ function showAlarmWindow(BrowserWindow, { parent, title, message, onClosed }) {
     });
   }
 
-  alarmWindow.loadFile(path.join(__dirname, "alarm.html"), { query: { title, message } });
+  alarmWindow.loadFile(path.join(__dirname, "alarm.html"), { query: { title, message, language } });
   alarmWindow.show();
   alarmWindow.moveTop();
   alarmWindow.focus();

@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("desktopBridge", {
   setWindowTitle: (title) => ipcRenderer.send("desktop:set-window-title", title),
-  raiseAlarm: (title, message) => ipcRenderer.invoke("desktop:raise-alarm", title, message),
+  raiseAlarm: (title, message, language) => ipcRenderer.invoke("desktop:raise-alarm", title, message, language),
   clearAlarmAttention: () => ipcRenderer.send("desktop:clear-alarm-attention"),
   onResume: (callback) => {
     const listener = () => callback();

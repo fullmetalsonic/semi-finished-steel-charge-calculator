@@ -13,13 +13,13 @@ final class AlertSignal {
 
     private AlertSignal() { }
 
-    static void ensureChannel(Context context, boolean english) {
+    static void ensureChannel(Context context, String language) {
         NotificationChannel channel = new NotificationChannel(
             CHANNEL_ID,
-            english ? "Material check alert" : "소재 잔량 확인 알림",
+            LocalizedText.alertChannelName(language),
             NotificationManager.IMPORTANCE_HIGH
         );
-        channel.setDescription(english ? "Popup alert when the configured material threshold is reached." : "설정한 소재 본수 기준에 도달하면 표시되는 팝업 알림입니다.");
+        channel.setDescription(LocalizedText.alertChannelDescription(language));
         channel.setSound(null, null);
         channel.setVibrationPattern(AlertVibration.createPattern());
         channel.enableVibration(true);
@@ -27,8 +27,8 @@ final class AlertSignal {
         if (manager != null) manager.createNotificationChannel(channel);
     }
 
-    static void show(Context context, boolean english, int required) {
-        ensureChannel(context, english);
+    static void show(Context context, String language, int required) {
+        ensureChannel(context, language);
         Intent openAppIntent = new Intent(context, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent openApp = PendingIntent.getActivity(
@@ -37,10 +37,8 @@ final class AlertSignal {
             openAppIntent,
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT
         );
-        String title = english ? "Final material check required" : "잔량 최종 확인 필요";
-        String body = english
-            ? "About " + required + " charges remain until the target finish time."
-            : "목표 종료까지 약 " + required + "본 남았습니다.";
+        String title = LocalizedText.alertTitle(language);
+        String body = LocalizedText.alertBody(language, required);
         Notification notification = new Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_sojae)
             .setContentTitle(title)

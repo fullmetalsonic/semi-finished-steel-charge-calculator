@@ -39,7 +39,7 @@ public final class CalcForegroundService extends Service {
             .putFloat("checkMinutes", (float) Math.max(0, checkMinutes))
             .putBoolean("alarmOn", alarmOn)
             .putInt("alarmThreshold", Math.max(1, Math.min(1_000_000, alarmThreshold)))
-            .putString("language", "en".equals(language) ? "en" : "ko")
+            .putString("language", LocalizedText.language(language))
             .apply();
 
         Intent serviceIntent = new Intent(context, CalcForegroundService.class);
@@ -57,10 +57,10 @@ public final class CalcForegroundService extends Service {
         super.onCreate();
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         ensureChannel(prefs);
-        boolean english = isEnglish(prefs);
+        String language = language(prefs);
         startForeground(NOTIFICATION_ID, buildNotification(
-            english ? "Waiting for calculation" : "계산 대기 중",
-            english ? "Set the target finish time in the app." : "앱에서 목표 종료 시각을 설정하세요."
+            LocalizedText.waitingTitle(language),
+            LocalizedText.waitingBody(language)
         ));
         handler.post(ticker);
     }
@@ -93,22 +93,22 @@ public final class CalcForegroundService extends Service {
         int required = Math.max(0, (int) Math.floor(((target.getTimeInMillis() - now.getTimeInMillis()) / 1000.0 - checkSeconds) / pitch));
         int alarmThreshold = Math.max(1, prefs.getInt("alarmThreshold", DEFAULT_ALARM_THRESHOLD));
         boolean warning = prefs.getBoolean("alarmOn", false) && required > 0 && required <= alarmThreshold;
-        boolean english = isEnglish(prefs);
+        String language = language(prefs);
         if (!warning) {
             alarmFired = false;
             AlertSignal.cancel(this);
         }
         String title = warning
-            ? (english ? "Final material check required" : "잔량 최종 확인 필요")
-            : (english ? "Required charges: " + required : "필요 소재 수 : " + required + "본");
+            ? LocalizedText.alertTitle(language)
+            : LocalizedText.requiredTitle(language, required);
         String body = warning
-            ? (english ? "About " + required + " charges remain until the target finish time." : "목표 종료까지 약 " + required + "본 남았습니다.")
-            : (english ? "Charges to load until the target finish time" : "목표 종료 시각까지 장입할 소재 수");
+            ? LocalizedText.alertBody(language, required)
+            : LocalizedText.requiredBody(language);
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(title, body));
         if (warning && !alarmFired) {
             alarmFired = true;
-            AlertSignal.show(this, english, required);
+            AlertSignal.show(this, language, required);
             alertVibration.start(this);
         }
     }
@@ -125,27 +125,26 @@ public final class CalcForegroundService extends Service {
     }
 
     private void createChannel() {
-        boolean english = isEnglish(getSharedPreferences(PREFS, MODE_PRIVATE));
+        String language = language(getSharedPreferences(PREFS, MODE_PRIVATE));
         NotificationChannel channel = new NotificationChannel(
             CHANNEL_ID,
-            english ? "Steel Charge Calculator" : "소재 잔량 계산기",
+            LocalizedText.statusChannelName(language),
             NotificationManager.IMPORTANCE_LOW
         );
-        channel.setDescription(english ? "Live required-charge display and material check alerts" : "필요 소재 수 실시간 표시 및 잔량 확인 알림");
+        channel.setDescription(LocalizedText.statusChannelDescription(language));
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.createNotificationChannel(channel);
     }
 
     private void ensureChannel(SharedPreferences prefs) {
-        String language = isEnglish(prefs) ? "en" : "ko";
+        String language = language(prefs);
         if (language.equals(channelLanguage)) return;
         channelLanguage = language;
         createChannel();
     }
 
-    private boolean isEnglish(SharedPreferences prefs) {
-        String fallback = Locale.getDefault().getLanguage().equals("ko") ? "ko" : "en";
-        return "en".equals(prefs.getString("language", fallback));
+    private String language(SharedPreferences prefs) {
+        return LocalizedText.language(prefs.getString("language", Locale.getDefault().getLanguage()));
     }
 
 }
