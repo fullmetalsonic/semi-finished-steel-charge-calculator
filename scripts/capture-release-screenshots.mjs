@@ -125,9 +125,9 @@ try {
   const renderedLanguages = {};
   for (const [languageMode, expectedTitle, fileName] of localizedScreens) {
     await setStateAndReload(stateFor(languageMode));
-    const rendered = await evaluate(`JSON.stringify({ language: document.documentElement.lang, title: document.querySelector('.app-header h1')?.textContent })`);
-    const result = JSON.parse(rendered);
-    if (result.language !== languageMode || result.title !== expectedTitle) {
+    const rendered = JSON.parse(await evaluate(`JSON.stringify({ language: document.documentElement.lang, title: document.querySelector('.app-header h1')?.textContent, noHorizontalOverflow: document.documentElement.scrollWidth <= window.innerWidth })`));
+    const result = rendered;
+    if (result.language !== languageMode || result.title !== expectedTitle || !result.noHorizontalOverflow) {
       throw new Error(`Localized ${languageMode} UI did not render as expected.`);
     }
     renderedLanguages[languageMode] = result;
