@@ -9,6 +9,7 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 - 웹 / Web: `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`
 - 다운로드 / Downloads: [최신 릴리스 / Latest release](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/latest)에서 단일 HTML, Android APK, Windows EXE를 선택합니다.
 - HTML: 파일 하나를 내려받아 Chrome 또는 Edge에서 더블클릭해 사용합니다. 인터넷 연결은 계산에 필요하지 않습니다. 자세한 내용: [한국어 안내](docs/OFFLINE_GUIDE.md) · [English guide](docs/OFFLINE_GUIDE.en.md)
+- PC 바로가기 아이콘: [Windows용 ICO 파일](assets/icons/steel-charge-calculator.ico)을 내려받아 HTML 실행 바로가기에 적용할 수 있습니다. HTML 파일 자체의 탐색기 아이콘은 브라우저 연결 아이콘으로 유지됩니다.
 
 ## 주요 기능 / Key features
 
@@ -46,6 +47,8 @@ By default, the app follows the device's system language. Use the **언어 / Lan
 | [계산 명세](docs/CALCULATION_SPEC.md) | [Calculation specification](docs/CALCULATION_SPEC.en.md) |
 | [디자인 기획서](docs/DESIGN_SPEC.md) | [Design specification](docs/DESIGN_SPEC.en.md) |
 | [오프라인 HTML 안내](docs/OFFLINE_GUIDE.md) | [Offline HTML guide](docs/OFFLINE_GUIDE.en.md) |
+| [상세 사용 안내](docs/USER_GUIDE.html) | [Detailed user guide](docs/USER_GUIDE.en.html) |
+| [디버그·재발 방지 대장](docs/DEBUG_LOG.md) | Debug and recurrence-prevention log |
 | [릴리스 점검표](docs/RELEASE_CHECKLIST.md) | [Release checklist](docs/RELEASE_CHECKLIST.en.md) |
 
 ## 개발 / Development

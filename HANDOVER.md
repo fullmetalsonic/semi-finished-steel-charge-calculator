@@ -558,3 +558,22 @@ scripts/             # 웹 자산 동기화 및 검증
 - 공개 파일 SHA-256: HTML `C1BFCAB8C153DC38CF6F6B6D8A85604CE180CCD44E32A1E6F350E4CECA62E32E`, APK `6C1A8E00D747CE5347C6C5B173E74CA6D1E7FD6F5EA21C3ED2833D486DB442ED`, EXE `772B9C0F8172821AF41DA5DBF8060FDE670A9FCFD2B842102BAD918066DA3FF4`.
 - Release: `https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.12`. GitHub가 표시한 각 자산 digest는 위 로컬 SHA-256과 일치한다.
 - GitHub Pages 실행 `32554934216`이 성공했고, 공개 주소에서 HTTP 200 및 v0.1.12 JavaScript 번들 참조를 확인했다.
+
+## 2026-08-24 - Windows 바로가기 아이콘 및 회사메일 안내 자료 추가 (로컬, 미공개)
+
+### 결정과 구현
+
+- Android 앱 아이콘 원본 `android/app/src/main/res/drawable-nodpi/ic_launcher_bitmap.png`을 Windows ICO 형식으로 변환해 `assets/icons/steel-charge-calculator.ico`에 추가했다. ICO 헤더 `00 00 01 00`과 파일 크기 41,086 bytes를 확인했다.
+- Windows 탐색기의 HTML 파일 아이콘은 기본 브라우저 연결 아이콘이므로 개별 HTML에 ICO를 적용할 수 없다. 바로가기의 `속성 → 아이콘 변경`에 ICO를 사용하는 방법을 `docs/USER_GUIDE.html`과 영문판 `docs/USER_GUIDE.en.html`에 기록했다.
+- HTML 내부의 favicon은 브라우저 탭 아이콘용이며 탐색기 파일 아이콘을 바꾸지 않는다. 이 요청에서는 탐색기·바로가기 사용 목적에 맞는 ICO 제공만 반영했고, 새 웹·APK·EXE 릴리스는 만들지 않았다.
+- README와 문서 색인에 아이콘 경로, 한글·영문 상세 안내서, 디버그·재발 방지 대장을 연결했다.
+
+### 검증과 발송
+
+- 한글·영문 상세 안내서를 실제 Chrome으로 열어 제목·표·최신 화면이 보이는지 확인했다. 문서 색인의 링크와 ICO 파일 형식도 확인했다.
+- 구성된 회사 수신자에게 연결된 발신 계정으로 메일을 발송했다. 본문은 HTML 형식이며 최신 한국어 화면을 인라인으로 포함한다.
+- 보낸편지함 재확인 결과: 수신자·제목·인라인 이미지 1개·일반 첨부 4개가 일치했다. 첨부는 v0.1.12 단일 HTML(226,641 bytes), 한글 안내서(7,151 bytes), 영문 안내서(6,696 bytes), ICO(41,086 bytes)다.
+
+### 미공개 상태
+
+- 이번 아이콘·문서 추가는 로컬 Git 기록에만 포함한다. 사용자의 별도 GitHub 게시 요청 전에는 Pages·Release를 갱신하지 않는다.

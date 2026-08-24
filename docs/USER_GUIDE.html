@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>소재 잔량 계산기 사용 안내 | v0.1.12</title>
+    <style>
+      :root { color-scheme: light; --ink: #1d2939; --muted: #58677a; --line: #d7dee8; --blue: #2563eb; --green: #087f5b; --amber: #c27a00; --surface: #fff; --canvas: #f5f7fa; }
+      * { box-sizing: border-box; } body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.65 "Noto Sans KR", "Malgun Gothic", Arial, sans-serif; }
+      main { width: min(100% - 32px, 880px); margin: 32px auto; padding: clamp(24px, 5vw, 52px); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+      h1 { margin: 0; font-size: clamp(28px, 5vw, 42px); letter-spacing: -.05em; } h2 { margin: 42px 0 14px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 22px; letter-spacing: -.04em; } h3 { margin: 26px 0 8px; font-size: 17px; }
+      p, li { color: var(--muted); } strong { color: var(--ink); } .eyebrow { margin: 8px 0 0; color: var(--green); font-weight: 800; } .notice { margin: 24px 0; padding: 16px 18px; border-left: 4px solid var(--amber); background: #fff8e8; color: #604500; }
+      ol, ul { padding-left: 1.4em; } li + li { margin-top: 7px; } table { width: 100%; border-collapse: collapse; margin: 16px 0; } th, td { padding: 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; } th { background: #f7f9fc; color: var(--ink); }
+      .shot { display: block; width: 100%; margin: 18px 0; border: 1px solid var(--line); border-radius: 10px; } code { padding: 2px 5px; border-radius: 4px; background: #edf1f7; color: var(--ink); } a { color: var(--blue); } footer { margin-top: 42px; color: var(--muted); font-size: 13px; }
+      @media print { body { background: #fff; } main { width: 100%; margin: 0; border: 0; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>소재 잔량 계산기 사용 안내</h1>
+      <p class="eyebrow">Semi-Finished Steel Charge Calculator · v0.1.12</p>
+      <p>제철소 재가열로 작업에서 목표 종료 시각까지 장입할 반제품 철강 소재의 수와 예상 생산량을 계산하는 보조 도구입니다. 빌렛, 브룸 등 가열로에 장입하는 소재에 사용할 수 있습니다.</p>
+      <div class="notice"><strong>중요:</strong> 이 도구는 계산 보조용입니다. 실제 장입과 설비 운전의 최종 판단은 현장 절차와 담당자의 확인을 우선합니다.</div>
+
+      <h2>1. 실행 방법</h2>
+      <ol>
+        <li>단일 <code>.html</code> 파일을 내려받아 Chrome 또는 Edge에서 더블클릭합니다.</li>
+        <li>인터넷 연결은 계산에 필요하지 않습니다.</li>
+        <li>입력값과 언어 설정은 해당 브라우저·기기의 로컬 저장소에만 저장됩니다.</li>
+      </ol>
+
+      <h2>2. 화면과 입력 항목</h2>
+      <img class="shot" src="images/dashboard-ko.png" alt="소재 잔량 계산기 한국어 화면" />
+      <table>
+        <thead><tr><th>항목</th><th>의미와 입력 방법</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Pitch (초)</strong></td><td>소재 한 본이 장입되는 간격입니다. 초 단위의 양수를 입력합니다.</td></tr>
+          <tr><td><strong>추가 점검 (분)</strong></td><td>작업 중 추가로 반영할 시간을 분 단위로 입력합니다. 없으면 <code>0</code>입니다.</td></tr>
+          <tr><td><strong>잔량 (본수)</strong></td><td>현재 남아 있는 소재 수입니다. 새 실행은 빈칸으로 시작합니다. 입력하면 잔여 시간과 종료 예정 시간이 표시됩니다.</td></tr>
+          <tr><td><strong>목표 종료 시각</strong></td><td>목표 시각을 5분 단위로 선택합니다. 빠른 선택은 <code>06:25</code>, <code>18:25</code>입니다.</td></tr>
+          <tr><td><strong>필요 소재 수</strong></td><td>현재 시각부터 목표 종료 시각까지 필요한 소재 수입니다. 가장 큰 숫자로 표시됩니다.</td></tr>
+          <tr><td><strong>추가 생산량</strong></td><td>필요 소재 수에 1본당 1.8 ton을 적용한 예상 생산량입니다.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. 입력 예</h2>
+      <p>Pitch를 <strong>88초</strong>, 추가 점검을 <strong>0분</strong>, 잔량을 <strong>120본</strong>으로 입력하고 목표 종료 시각을 <strong>18:25</strong>로 선택합니다. 잔량을 입력한 경우 잔여 시간과 종료 예정 시간이 함께 나타나며, 목표 시각을 바꾸면 필요 소재 수와 추가 생산량은 즉시 다시 계산됩니다.</p>
+
+      <h2>4. 알림 설정</h2>
+      <ul>
+        <li><strong>알림 기준</strong>에 경고를 시작할 잔량을 입력한 뒤 <strong>알림 설정</strong> 토글을 켭니다.</li>
+        <li><strong>단일 HTML (PC)</strong>: Windows 알림 권한을 요청하지 않습니다. 기준에 도달하면 브라우저 탭 제목이 빨강·노랑 경고 문구로 번갈아 표시됩니다.</li>
+        <li><strong>Android APK</strong>: 기기 권한과 설정이 허용할 때 팝업 알림과 무음 진동을 사용합니다.</li>
+        <li><strong>Windows EXE</strong>: 기준 도달 시 별도 전면 경고창을 표시합니다.</li>
+      </ul>
+
+      <h2>5. PC 바로가기 아이콘</h2>
+      <p>Windows 탐색기에서 HTML 파일 자체는 연결된 브라우저 아이콘으로 보입니다. 제공하는 <code>assets/icons/steel-charge-calculator.ico</code>는 HTML 실행용 <strong>바로가기</strong>에 적용합니다.</p>
+      <ol>
+        <li>HTML 파일을 우클릭하고 <strong>바로 가기 만들기</strong>를 선택합니다.</li>
+        <li>새 바로가기를 우클릭한 뒤 <strong>속성 → 아이콘 변경</strong>을 엽니다.</li>
+        <li><code>steel-charge-calculator.ico</code>를 선택하고 적용합니다.</li>
+      </ol>
+      <p>HTML 안의 아이콘은 브라우저 <strong>탭 아이콘</strong>에만 적용할 수 있으며, 탐색기의 개별 HTML 파일 아이콘은 바꿀 수 없습니다.</p>
+
+      <h2>6. 정정과 제한</h2>
+      <ul>
+        <li>값을 잘못 입력했으면 해당 입력칸을 다시 수정하면 결과가 바로 갱신됩니다.</li>
+        <li>잔량을 비우면 잔여 시간과 종료 예정 시간은 <code>—</code>로 표시됩니다. 목표 시각 기준 필요 소재 수 계산은 계속 표시됩니다.</li>
+        <li>브라우저 데이터를 지우면 저장된 입력값·언어·알림 설정도 초기화됩니다.</li>
+        <li>현장 설비 상태, 실제 장입 지연, 소재 중량 편차는 이 계산에 자동 반영되지 않습니다. 현장 기준과 대조해 사용해야 합니다.</li>
+      </ul>
+
+      <footer>프로젝트: <a href="https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator">GitHub 저장소</a> · 웹 실행: <a href="https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/">GitHub Pages</a></footer>
+    </main>
+  </body>
+</html>
