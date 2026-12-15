@@ -29,11 +29,6 @@
 .run b { font-size:clamp(19px,1.72vw,30px); }
 .change { margin:6px 0; padding:3px; background:#f5f7fa; font-size:15px; }
 .change strong { color:#995709; font:700 18px var(--numeric-font); }
-.runs { justify-content:space-between; }
-.count1 .runs,.count2 .runs { justify-content:center; padding-bottom:3vh; }
-.count1 .run { padding-block:clamp(24px,5vh,54px); }
-.count1 .run .field { height:76px; }
-.count2 .run { padding-block:clamp(18px,3vh,40px); }
 .summary { grid-template-columns:1fr 1fr; padding-top:16px; margin-top:12px; }
 .summary > div { padding-left:1vw; }
 .summary small { color:var(--ink-muted); font-size:13px; font-weight:500; margin-left:8px; }
@@ -58,7 +53,7 @@
   .app-main {margin:10px auto;}
   .production,.result {padding:12px 18px;}
   .labels {padding-block:10px;}
-  .count3 .run {padding-block:9px;}
+  .run {padding-block:9px;}
   .change {margin:3px 0;}
   .summary {margin-top:10px;padding-top:12px;}
   .result {gap:11px;}
@@ -81,7 +76,6 @@
 @media(max-width:1050px) {
   .calculator-grid {grid-template-columns:100%;}
   .app-header {flex-wrap:wrap; gap:8px; padding-block:8px;}
-  .count1 .runs,.count2 .runs {padding-bottom:0;}
   .result {gap:12px;}
   .app-footer {gap:16px;}
 }
@@ -101,11 +95,11 @@
   .run .start {grid-row:2;grid-column:2;}
   .run .end {grid-row:2;grid-column:3;}
   .run b {font-size:17px;}
-  .run .field,.count1 .run .field {height:76px;}
+  .run .field {height:76px;}
   .run .steps button {width:39px;}
   .run input {font-size:clamp(17px,5.4vw,23px);}
   .run .field span {line-height:20px;font-size:12px;}
-  .count1 .run,.count2 .run,.count3 .run {padding-block:10px;}
+  .run {padding-block:10px;}
   .change {gap:7px;padding-block:4px;font-size:13px;}
   .change .field {width:122px;}
   .change .steps button {height:35px;width:39px;}
@@ -146,6 +140,38 @@ html[lang=id] .run strong {font-size:16px;}
 html[lang=id] .run em {font-size:11px;}
 @media(min-width:1051px) and (max-height:830px){
   html[lang=id] .split {font-size:14px;gap:6px;}
-  html[lang=id] .result {gap:7px;}
-  html[lang=id] .run {padding-block:6px;}
+}
+
+/* Empty tracks reserve space without adding inactive inputs to the tab order. */
+@media (min-width:1051px), (min-width:721px) and (orientation:landscape) {
+  .runs {
+    --run-height:calc(clamp(58px,7vh,74px) + clamp(24px,3.8vh,44px));
+    --change-height:68px;
+    display:grid;
+    grid-template-rows:auto var(--run-height) repeat(2,var(--change-height) var(--run-height));
+    align-content:start;
+    flex:1 0 auto;
+  }
+  .run {padding-block:0;}
+  .result {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto var(--status-height,68px) minmax(32px,1fr) auto;
+    row-gap:0;
+    --spacing:clamp(12px,1.9vh,22px);
+  }
+  .result .heading,.result .time-picker {margin-bottom:var(--spacing);}
+  .needed {display:grid;grid-template-rows:auto auto 3.2em;}
+  .needed .split,.needed small {align-content:start;font-size:14px;line-height:1.35;margin-top:5px;}
+  .estimate,.variance {grid-row:4;display:grid;place-items:center;min-height:0;line-height:1.2;}
+  .stop {grid-row:5;margin:5px 0;align-self:center;font-size:15px;}
+  .weight {grid-row:6;margin-top:0;}
+  .summary > div {grid-template-rows:1fr auto;}
+}
+@media(min-width:1051px) and (max-height:830px) {
+  .runs {--run-height:76px;--change-height:62px;}
+  .result {--spacing:10px;--status-height:62px;}
+}
+@media(min-width:721px) and (max-width:1050px) and (orientation:landscape){
+  .result {grid-template-rows:auto auto auto 64px 40px auto;}
 }

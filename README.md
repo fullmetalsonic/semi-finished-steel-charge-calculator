@@ -11,7 +11,11 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 - HTML: 파일 하나를 내려받아 Chrome 또는 Edge에서 더블클릭해 사용합니다. 인터넷 연결은 계산에 필요하지 않습니다. 자세한 내용: [한국어 안내](docs/OFFLINE_GUIDE.md) · [English guide](docs/OFFLINE_GUIDE.en.md)
 - PC 바로가기 아이콘: [Windows용 ICO 파일](assets/icons/steel-charge-calculator.ico)을 내려받아 HTML 실행 바로가기에 적용할 수 있습니다. HTML 파일 자체의 탐색기 아이콘은 브라우저 연결 아이콘으로 유지됩니다.
 
-## v0.1.16 · 생산 계획 / Production plan
+## v0.1.17 · 생산 계획 / Production plan
+
+PC와 가로 태블릿에서는 3차까지의 공간을 미리 확보합니다. 피치를 추가하거나 삭제해도 기존 입력칸과 결과 위치가 유지됩니다. 세로 휴대폰에서는 사용하는 차수만큼 펼쳐집니다.
+
+Desktop and landscape tablet layouts reserve space for three runs so controls and results stay in place. Portrait phones expand as runs are added.
 
 피치는 각 차수에서 88초로 시작합니다. 피치와 잔량을 직접 입력하거나 ▲▼를 눌러 1초·1본씩 조절하세요. 길게 누르면 연속으로 바뀝니다.
 

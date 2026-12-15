@@ -41,7 +41,7 @@ export function ProductionPlan({plan,lang,t,now,base,modify,target,setTarget}) {
   }
   const early=quantity!=null && stop<plan.length-1 && rows[stop].mode!=="done";
   return (
-        <div className={"calculator-grid count"+rows.length}>
+        <div className="calculator-grid">
           <section className="production">
             <div className="heading">
               <h2>{t("plan")}</h2>

@@ -70,7 +70,6 @@ input::-webkit-inner-spin-button { appearance:none; }
   .result { gap:10px; }
   .run,.labels { padding:8px 0; }
   .stop { font-size:15px; }
-  .result:has(.stop) { gap:6px; }
   .heading { min-height:46px; }
   .app-main { margin:10px auto; }
   .summary { padding-top:12px; }
