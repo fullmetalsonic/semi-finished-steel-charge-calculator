@@ -25,7 +25,7 @@ export function ProductionPlan({plan,lang,t,now,base,modify,target,setTarget}) {
   function edit(i,key,value){
     modify(state=>{
       const r=state.rows[i];
-      if(key==="pitch"||key==="qty"){r.credit=0;if(value==="")r.started=null;}
+      if(key==="pitch"||key==="qty"){r.credit=0;if(key==="qty"||value==="")r.started=null;}
       if(key==="check")r.checked=0;
       if(key==="change"){r.changed=0;r.started=null;}
       r[key]=value;

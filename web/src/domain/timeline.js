@@ -19,6 +19,8 @@ export function advance(state, now) {
   const rows = state.rows.map((original,index) => {
     const r = {...original};
     if (index>=length || blocked || r.finished != null) return r;
+    // Paused runs follow the clock. Resume from the new anchor, keeping partial progress.
+    if (!state.auto) r.started = null;
     function consume(seconds) {
       const used = Math.min(dt,Math.max(0,seconds));
       dt -= used;

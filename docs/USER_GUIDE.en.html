@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Steel Charge Calculator User Guide | v0.1.17</title>
+    <title>Steel Charge Calculator User Guide | v0.1.18</title>
     <style>
       :root { color-scheme: light; --ink: #1d2939; --muted: #58677a; --line: #d7dee8; --blue: #2563eb; --green: #087f5b; --amber: #c27a00; --surface: #fff; --canvas: #f5f7fa; }
       * { box-sizing: border-box; } body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.65 Arial, sans-serif; }
@@ -18,7 +18,7 @@
   <body>
     <main>
       <h1>Steel Charge Calculator User Guide</h1>
-      <p class="eyebrow">Semi-Finished Steel Charge Calculator · v0.1.17</p>
+      <p class="eyebrow">Semi-Finished Steel Charge Calculator · v0.1.18</p>
       <p>This offline support tool calculates the number of semi-finished steel charges and estimated production required until a target finish time in reheating-furnace work. It can be used for billets, blooms, and similar material loaded into the furnace.</p>
       <div class="notice"><strong>Important:</strong> This tool supports calculation only. Site procedures and the responsible operator's confirmation take priority for actual charging and equipment operation.</div>
 
@@ -52,7 +52,8 @@
 
       <h2>4. Production plan examples</h2>
       <p>Desktop and landscape tablet layouts reserve space for three runs. New runs fill the space from the top. Portrait phones expand as you add runs.</p>
-      <p>Auto deduction starts on. Each run proceeds through production, inspection and changeover using the device clock. The calculator has no equipment connection. Pause deduction during stoppages and check actual quantities. Resuming preserves partial seconds.</p>
+      <p>Auto deduction starts on. Each run proceeds through production, inspection and changeover using the device clock. The calculator has no equipment connection. Pause deduction during stoppages and check actual quantities. </p>
+      <p>With auto deduction off, the current run starts at the current time. Its quantity and remaining duration stay fixed while the projected finish moves forward. Resuming fixes the start at the resume time and preserves partial progress. Correcting the active quantity restarts the calculation at the edit time. Completed runs keep their timestamps.</p>
       <p>A blank quantity in run 2 or 3 uses the preceding runs for the estimate. Runs from the first blank onward are excluded. Zero is an explicit quantity. If the first quantity is blank, the first pitch still gives an estimate.</p>
       <p>Each pitch starts at 88 s. Type directly or hold ▲▼. Set inspection separately after each run and changeover between runs. Choose the target and press Apply. Today or Tomorrow shows which date applies. Alerts use the total required quantity. Confirm the threshold with Enter or leave the field. Switching alerts off and on rearms them.</p>
       <p>Examples at 16:25 with a target of 18:25. Green indicates 0–4, orange 5–9 and red 10 or more in either direction.</p>

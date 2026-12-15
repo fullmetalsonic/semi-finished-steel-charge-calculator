@@ -44,3 +44,39 @@ test("중간 정지해도 진행 중인 본의 45초 보존",()=>{
   assert.equal(plan(paused,now+390).rows[0].qty,"39");
   assert.equal(plan(paused,now+390).finish,now+7650);
 });
+
+test("기존 저장본의 정지된 시작 시각은 현재 시각으로, 완료 이력은 그대로",()=>{
+  const stopped=advance(initial,now+4530);
+  stopped.auto=false;
+  const at=now+4830;
+  const paused=plan(stopped,at);
+  assert.equal(paused.rows[0].begin,now);
+  assert.equal(paused.rows[0].finish,now+3900);
+  assert.equal(paused.rows[1].begin,at);
+  assert.equal(paused.rows[1].credit,30);
+  assert.equal(paused.rows[2].begin,now+6300);
+  assert.equal(paused.duration,2820);
+  assert.equal(paused.finish,now+7650);
+  const resumed=advance(stopped,at);
+  resumed.auto=true;
+  const next=plan(resumed,at+30);
+  assert.equal(next.rows[1].begin,at);
+  assert.equal(next.rows[1].qty,"19");
+  assert.equal(next.finish,paused.finish);
+  assert.equal(next.duration,paused.duration-30);
+});
+
+test("정지 중 잔량과 소요 시간은 그대로, 목표까지 필요 본수는 감소",()=>{
+  const start={rows:[run(60,60)],at:now,auto:true};
+  const stopped=advance(start,now+600);
+  stopped.auto=false;
+  for(const delta of [0,60,300]){
+    const at=now+600+delta;
+    const result=plan(stopped,at);
+    assert.equal(result.rows[0].begin,at);
+    assert.equal(result.rows[0].qty,"50");
+    assert.equal(result.duration,3000);
+    assert.equal(result.quantity,110-delta/60);
+    assert.equal(result.finish,at+3000);
+  }
+});

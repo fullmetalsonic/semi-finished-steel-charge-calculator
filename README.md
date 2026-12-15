@@ -11,7 +11,7 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 - HTML: 파일 하나를 내려받아 Chrome 또는 Edge에서 더블클릭해 사용합니다. 인터넷 연결은 계산에 필요하지 않습니다. 자세한 내용: [한국어 안내](docs/OFFLINE_GUIDE.md) · [English guide](docs/OFFLINE_GUIDE.en.md)
 - PC 바로가기 아이콘: [Windows용 ICO 파일](assets/icons/steel-charge-calculator.ico)을 내려받아 HTML 실행 바로가기에 적용할 수 있습니다. HTML 파일 자체의 탐색기 아이콘은 브라우저 연결 아이콘으로 유지됩니다.
 
-## v0.1.17 · 생산 계획 / Production plan
+## v0.1.18 · 생산 계획 / Production plan
 
 PC와 가로 태블릿에서는 3차까지의 공간을 미리 확보합니다. 피치를 추가하거나 삭제해도 기존 입력칸과 결과 위치가 유지됩니다. 세로 휴대폰에서는 사용하는 차수만큼 펼쳐집니다.
 
@@ -24,6 +24,10 @@ Each run starts at 88 seconds. Type a pitch or quantity, or use ▲▼ to change
 자동 차감은 기본으로 켜집니다. 각 차수의 생산 → 추가 점검 → 사이즈 교체 순서로 기기 시각에 따라 차감합니다. 실제 설비와 연결되지 않으므로 생산이 중단되면 자동 차감을 끄고 잔량을 확인하세요. 다시 켜면 남은 초부터 이어집니다. 2·3차 잔량을 비우면 첫 빈칸 직전 차수까지의 피치와 시간으로 필요 본수를 예상합니다. 빈칸 이후는 제외하며 0본은 입력한 값으로 처리합니다. 1차 잔량도 비어 있으면 1차 피치로 계산합니다.
 
 Auto deduction starts on. Each run proceeds through production, inspection and changeover using the device clock. The calculator has no equipment connection. Pause deduction during stoppages and check actual quantities. Resuming preserves partial seconds. A blank quantity in run 2 or 3 uses the preceding runs for the estimate. Runs from the first blank onward are excluded. Zero is an explicit quantity. If the first quantity is blank, the first pitch still gives an estimate.
+
+자동 차감을 끄면 진행 중인 차수의 시작 시각이 현재 시각을 따라갑니다. 잔량과 잔여시간은 그대로이고 종료 예정 시각은 그만큼 늦어집니다. 다시 켜면 그 시각으로 시작을 고정하고 남은 초부터 차감합니다. 진행 중인 잔량을 직접 수정하면 수정 시각부터 새 본수로 계산합니다. 완료된 차수의 시각은 유지됩니다.
+
+With auto deduction off, the current run starts at the current time. Its quantity and remaining duration stay fixed while the projected finish moves forward. Resuming fixes the start at the resume time and preserves partial progress. Correcting the active quantity restarts the calculation at the edit time. Completed runs keep their timestamps.
 
 | 16:25 → 18:25 | 필요 / Required | 결과 / Result |
 |---|---:|---|
