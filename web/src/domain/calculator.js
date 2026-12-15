@@ -53,3 +53,38 @@ export function calculateRequired({ targetHour, targetMinute, pitchSeconds, chec
     tons: toOneDecimal(quantity * TON_PER_PIECE),
   };
 }
+
+export function varianceTone(delta) {
+  return Math.abs(delta) >= 10 ? "red" : Math.abs(delta) >= 5 ? "amber" : "green";
+}
+
+// Earlier runs are fixed lots. Only the final run can grow to fill the shift.
+export function calculatePlan(settings, now) {
+  const stages = [settings, ...(settings.extraStages ?? [])];
+  const target = calculateRequired({ ...settings, now });
+  let elapsed = 0;
+  const rows = stages.map(({ pitchSeconds, remainingQuantity, changeMinutes }, index) => {
+    const pitch = Number(pitchSeconds);
+    const quantity = remainingQuantity === "" ? null : Number(remainingQuantity);
+    const start = elapsed == null ? null : elapsed + Number(changeMinutes || 0) * 60;
+    const valid = pitch >= 1 && Number.isFinite(pitch) && start != null;
+    elapsed = valid && Number.isSafeInteger(quantity) && quantity >= 0 ? start + pitch * quantity : null;
+    return { start, end: elapsed, pitch, quantity, limit: index === stages.length - 1 ? null : quantity, valid };
+  });
+  const duration = elapsed == null ? null : elapsed + Math.max(0, Number(settings.checkMinutes) || 0) * 60;
+  const plan = { rows, duration, required: null, comparison: null };
+  if (!target || rows.some((row, i) => !row.valid || (i < rows.length - 1 && row.end == null))) return plan;
+
+  const counts = rows.map(({ start, pitch, limit }) =>
+    Math.min(limit ?? Infinity, Math.max(0, Math.floor((target.availableSeconds - start) / pitch))));
+  const quantity = counts.reduce((sum, n) => sum + n, 0);
+  plan.required = { ...target, counts, quantity, tons: toOneDecimal(quantity * TON_PER_PIECE) };
+  // Stop at a lot boundary if the next changeover or first piece cannot fit.
+  plan.stop = 0;
+  counts.forEach((count, index) => { if (count > 0) plan.stop = index; });
+  if (duration != null) {
+    const delta = quantity - rows.reduce((sum, row) => sum + row.quantity, 0);
+    plan.comparison = { delta, tone: varianceTone(delta), tons: toOneDecimal(Math.abs(delta) * TON_PER_PIECE) };
+  }
+  return plan;
+}

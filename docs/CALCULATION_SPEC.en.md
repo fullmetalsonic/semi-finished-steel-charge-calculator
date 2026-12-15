@@ -1,4 +1,4 @@
-# Calculation specification v0.1
+# Calculation specification v0.1.14
 
 ## Inputs
 
@@ -6,28 +6,17 @@
 | --- | --- | ---: | --- |
 | Pitch | seconds per charge | 88 | 1 or greater |
 | Extra inspection | minutes | 0 | 0 or greater |
-| Remaining material | charges | 120 | 0 or greater |
+| Remaining material | charges | — | 0 or greater |
 | Target finish time | 24-hour time | 18:25 | minutes in 5-minute steps |
 | Alert threshold | charges | 100 | integer from 1 to 1,000,000 |
 
-## Expected finish time from remaining material
+## One to three runs
 
-```text
-Remaining time (minutes) = remaining charges × pitch (seconds) ÷ 60 + extra inspection (minutes)
-Expected finish time = current time + remaining time
-```
+Start offsets are measured in seconds from now. The first offset is zero. Each next offset adds the previous quantity × pitch and the intervening changeover in seconds. The expected finish includes extra inspection once, after the final run. Display times include seconds.
 
-Displayed hours and minutes are rounded down to the minute.
+For a target at or before now, use the next day. Subtract inspection from the time to target. For each run, subtract its start offset, divide by pitch and round down, with a minimum of zero. Cap earlier runs at their entered quantities. Sum all runs to obtain required charges. Leave only the last quantity blank for demand only.
 
-## Required charge quantity for the target finish time
-
-```text
-Available time (seconds) = target finish time - current time - extra inspection (minutes) × 60
-Required charges = max(0, floor(available time ÷ pitch))
-Additional production (tonnes) = required charges × 1.8
-```
-
-If the target time is the current time or earlier, it is interpreted as that time on the following day. Production is rounded to one decimal place.
+Difference = required minus entered total. Positive means shortage. Multiply the absolute difference by 1.8 t and round to one decimal. Without a final quantity, show required tonnes instead.
 
 ## Alerts
 

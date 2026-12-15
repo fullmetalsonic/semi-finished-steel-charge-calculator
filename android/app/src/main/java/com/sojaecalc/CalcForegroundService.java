@@ -31,11 +31,11 @@ public final class CalcForegroundService extends Service {
         }
     };
 
-    public static void updateConfig(Context context, int targetHour, int targetMinute, double pitchSeconds, double checkMinutes, boolean alarmOn, int alarmThreshold, String language) {
+    public static void updateConfig(Context context, int targetHour, int targetMinute, String schedule, double checkMinutes, boolean alarmOn, int alarmThreshold, String language) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt("targetHour", Math.max(0, Math.min(23, targetHour)))
             .putInt("targetMinute", Math.max(0, Math.min(59, targetMinute)))
-            .putFloat("pitchSeconds", (float) Math.max(1, pitchSeconds))
+            .putString("schedule", schedule)
             .putFloat("checkMinutes", (float) Math.max(0, checkMinutes))
             .putBoolean("alarmOn", alarmOn)
             .putInt("alarmThreshold", Math.max(1, Math.min(1_000_000, alarmThreshold)))
@@ -88,9 +88,19 @@ public final class CalcForegroundService extends Service {
         target.set(Calendar.MILLISECOND, 0);
         if (!target.after(now)) target.add(Calendar.DATE, 1);
 
-        double pitch = Math.max(1, prefs.getFloat("pitchSeconds", 88));
-        double checkSeconds = Math.max(0, prefs.getFloat("checkMinutes", 0)) * 60;
-        int required = Math.max(0, (int) Math.floor(((target.getTimeInMillis() - now.getTimeInMillis()) / 1000.0 - checkSeconds) / pitch));
+        double seconds = (target.getTimeInMillis() - now.getTimeInMillis()) / 1000.0
+            - Math.max(0, prefs.getFloat("checkMinutes", 0)) * 60;
+        int required = 0;
+        try {
+            org.json.JSONArray runs = new org.json.JSONArray(prefs.getString("schedule", "[]"));
+            for (int i = 0; i < runs.length(); i++) {
+                org.json.JSONArray run = runs.getJSONArray(i);
+                int capacity = Math.max(0, (int) Math.floor((seconds - run.getDouble(0)) / run.getDouble(1)));
+                required += Math.min(capacity, run.optInt(2, Integer.MAX_VALUE));
+            }
+        } catch (org.json.JSONException invalidSchedule) {
+            return;
+        }
         int alarmThreshold = Math.max(1, prefs.getInt("alarmThreshold", DEFAULT_ALARM_THRESHOLD));
         boolean warning = prefs.getBoolean("alarmOn", false) && required > 0 && required <= alarmThreshold;
         String language = language(prefs);

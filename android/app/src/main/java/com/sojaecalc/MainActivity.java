@@ -75,6 +75,11 @@ public final class MainActivity extends Activity {
         }
 
         @Override
+        public boolean shouldOverrideUrlLoading(@NonNull WebView view, @NonNull WebResourceRequest request) {
+            return !APP_ASSET_URL.equals(request.getUrl().toString());
+        }
+
+        @Override
         public WebResourceResponse shouldInterceptRequest(
                 @NonNull WebView view,
                 @NonNull WebResourceRequest request) {

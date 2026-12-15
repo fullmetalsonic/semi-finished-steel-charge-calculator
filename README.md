@@ -6,10 +6,26 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 
 ## 빠른 사용 / Quick start
 
-- 웹 / Web: `https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/`
+- 웹 / Web: [계산기 열기 / Open calculator](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/)
 - 다운로드 / Downloads: [최신 릴리스 / Latest release](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/latest)에서 단일 HTML, Android APK, Windows EXE를 선택합니다.
 - HTML: 파일 하나를 내려받아 Chrome 또는 Edge에서 더블클릭해 사용합니다. 인터넷 연결은 계산에 필요하지 않습니다. 자세한 내용: [한국어 안내](docs/OFFLINE_GUIDE.md) · [English guide](docs/OFFLINE_GUIDE.en.md)
 - PC 바로가기 아이콘: [Windows용 ICO 파일](assets/icons/steel-charge-calculator.ico)을 내려받아 HTML 실행 바로가기에 적용할 수 있습니다. HTML 파일 자체의 탐색기 아이콘은 브라우저 연결 아이콘으로 유지됩니다.
+
+## v0.1.14 · 생산 계획 / Production plan
+
+피치 추가로 최대 3차까지 입력합니다. 각 차수 사이에 사이즈 교체 시간을 넣고, 추가 점검은 한 번만 입력합니다. 앞 차수의 잔량은 고정하고 마지막 차수에 필요한 수량을 계산합니다. 마지막 잔량은 비워도 됩니다.
+
+Plan up to three runs with separate pitches and changeover times. Enter extra inspection once. Earlier quantities are fixed. Leave the last quantity blank to calculate demand, or enter it to see the difference.
+
+| 16:25 → 18:25 | 필요 / Required | 결과 / Result |
+|---|---:|---|
+| [1차 / One run](docs/images/example-1.png) | 80 | 일치 / On target |
+| [2차 / Two runs](docs/images/example-2.png) | 90 | 5본 초과 / 5 excess |
+| [3차 / Three runs](docs/images/dashboard-ko.png) | 80 | 10본 부족 / 10 short |
+
+부족·초과 모두 0~4본은 초록, 5~9본은 주황, 10본부터 빨강입니다. / Both shortages and excesses use green for 0–4, orange for 5–9 and red for 10 or more.
+
+설치형 앱은 시작할 때 GitHub 최신 정식 버전을 확인합니다. 상단 버전 버튼에서 다시 확인할 수 있으며 설치는 직접 선택합니다. / Installed apps check GitHub for stable releases at startup. Use the version button to check again. Installation is manual.
 
 ## 주요 기능 / Key features
 

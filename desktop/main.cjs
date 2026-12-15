@@ -44,6 +44,8 @@ function createWindow() {
 
 app.setAppUserModelId("com.sojaecalc.desktop");
 app.whenReady().then(() => {
+  ipcMain.on("desktop:releases", () => require("electron").shell.openExternal(
+    "https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/latest"));
   ipcMain.on("desktop:set-window-title", (_event, title) => mainWindow?.setTitle(title));
   ipcMain.handle("desktop:raise-alarm", (_event, title, message, language) => raiseAlarmWindow(title, message, language));
   ipcMain.on("desktop:clear-alarm-attention", () => {

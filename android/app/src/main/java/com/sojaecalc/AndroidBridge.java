@@ -19,8 +19,18 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
-    public void updateConfig(int targetHour, int targetMinute, double pitchSeconds, double checkMinutes, boolean alarmOn, int alarmThreshold, String language) {
-        CalcForegroundService.updateConfig(appContext, targetHour, targetMinute, pitchSeconds, checkMinutes, alarmOn, alarmThreshold, language);
+    public void updateConfig(int targetHour, int targetMinute, String schedule, double checkMinutes, boolean alarmOn, int alarmThreshold, String language) {
+        CalcForegroundService.updateConfig(appContext, targetHour, targetMinute, schedule, checkMinutes, alarmOn, alarmThreshold, language);
+    }
+
+    @JavascriptInterface
+    public void openReleases() {
+        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+            android.net.Uri.parse("https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/latest"));
+        hostActivity.runOnUiThread(() -> {
+            try { hostActivity.startActivity(intent); }
+            catch (android.content.ActivityNotFoundException ignored) { /* No browser installed. */ }
+        });
     }
 
     @JavascriptInterface
