@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Steel Charge Calculator User Guide | v0.1.14</title>
+    <title>Steel Charge Calculator User Guide | v0.1.15</title>
     <style>
       :root { color-scheme: light; --ink: #1d2939; --muted: #58677a; --line: #d7dee8; --blue: #2563eb; --green: #087f5b; --amber: #c27a00; --surface: #fff; --canvas: #f5f7fa; }
       * { box-sizing: border-box; } body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.65 Arial, sans-serif; }
@@ -18,7 +18,7 @@
   <body>
     <main>
       <h1>Steel Charge Calculator User Guide</h1>
-      <p class="eyebrow">Semi-Finished Steel Charge Calculator · v0.1.14</p>
+      <p class="eyebrow">Semi-Finished Steel Charge Calculator · v0.1.15</p>
       <p>This offline support tool calculates the number of semi-finished steel charges and estimated production required until a target finish time in reheating-furnace work. It can be used for billets, blooms, and similar material loaded into the furnace.</p>
       <div class="notice"><strong>Important:</strong> This tool supports calculation only. Site procedures and the responsible operator's confirmation take priority for actual charging and equipment operation.</div>
 
@@ -51,7 +51,7 @@
       </table>
 
       <h2>4. Production plan examples</h2>
-      <p>Add up to two more pitches. Enter each size change between runs and extra inspection once. Type minutes or press and hold the arrows. Earlier quantities are fixed. The final quantity is optional. Enter all quantities to see the difference in tonnes (1.8 t per charge).</p>
+      <p>Add up to two more pitches. Enter each size change between runs and extra inspection once. Each new pitch starts at 88 seconds. Type directly or use ▲▼ to adjust pitch by one second, quantity by one charge and delays by one minute. Hold to repeat. Earlier quantities are fixed. The final quantity is optional. Enter all quantities to see the difference in tonnes (1.8 t per charge).</p>
       <p>Start at 16:25, target 18:25, inspection 0 min. Times advance with the local clock. Update remaining quantities as production progresses.</p>
       <ol><li>90 s × 80 charges. Exactly 80 needed.</li><li>90 s × 40, change 10 min, 60 s × 55. Need 40 + 50. Five excess, expected finish 18:30.</li><li>90 s × 40, change 10 min, 60 s × 20, change 5 min, 75 s × 10. Need 40 + 20 + 20. Ten short (18.0 t), expected finish 18:12:30.</li></ol>
       <p>Both directions use green for 0–4, orange for 5–9 and red for 10 or more. If the target falls in an earlier run, check its stop count and skip later runs. The variance covers the whole plan.</p>
