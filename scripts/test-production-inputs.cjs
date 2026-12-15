@@ -10,13 +10,13 @@ await p.clock.setFixedTime(new Date(2026,11,15,16,25));
 await p.goto(process.env.CALC_URL||pathToFileURL(`release-assets/semi-finished-steel-charge-calculator-v${version}.html`).href);
 const num=()=>p.innerText(".needed strong");
 assert.equal(await p.inputValue("#pitch"),"88");assert.equal(await num(),"81");
-await p.click(".add");assert.match(await p.innerText(".needed"),/1차 잔량/);
+await p.click(".add");assert.equal(await num(),"81");assert.match(await p.innerText(".estimate"),/1차 기준 예상/);
 await p.fill("#remaining","40");assert.equal(await num(),"81");
 await p.fill("#pitch","90");assert.equal(await num(),"80");
 await p.fill("#remaining1","20");await p.click(".add");assert.equal(await num(),"80");
 assert.equal(await p.inputValue("#remaining2"),"");
 for(const id of ["pitch1","pitch2"])assert.equal(await p.inputValue("#"+id),"88");
-for(const id of ["pitch","remaining","pitch1","remaining1","pitch2","remaining2","change1","change2","check"]){
+for(const id of ["pitch","remaining","pitch1","remaining1","pitch2","remaining2","change1","change2","check","check1","check2"]){
  const field=p.locator("#"+id),buttons=field.locator("..").locator("button"),up=buttons.first(),down=buttons.last();
  assert.equal(await buttons.count(),2);
  await field.fill("60");await up.click();assert.equal(await field.inputValue(),"61");

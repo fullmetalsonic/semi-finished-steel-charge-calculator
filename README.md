@@ -11,21 +11,21 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 - HTML: 파일 하나를 내려받아 Chrome 또는 Edge에서 더블클릭해 사용합니다. 인터넷 연결은 계산에 필요하지 않습니다. 자세한 내용: [한국어 안내](docs/OFFLINE_GUIDE.md) · [English guide](docs/OFFLINE_GUIDE.en.md)
 - PC 바로가기 아이콘: [Windows용 ICO 파일](assets/icons/steel-charge-calculator.ico)을 내려받아 HTML 실행 바로가기에 적용할 수 있습니다. HTML 파일 자체의 탐색기 아이콘은 브라우저 연결 아이콘으로 유지됩니다.
 
-## v0.1.15 · 생산 계획 / Production plan
+## v0.1.16 · 생산 계획 / Production plan
 
 피치는 각 차수에서 88초로 시작합니다. 피치와 잔량을 직접 입력하거나 ▲▼를 눌러 1초·1본씩 조절하세요. 길게 누르면 연속으로 바뀝니다.
 
 Each run starts at 88 seconds. Type a pitch or quantity, or use ▲▼ to change it by one second or one charge. Hold to repeat.
 
-피치 추가로 최대 3차까지 입력합니다. 각 차수 사이에 사이즈 교체 시간을 넣고, 추가 점검은 한 번만 입력합니다. 앞 차수의 잔량은 고정하고 마지막 차수에 필요한 수량을 계산합니다. 마지막 잔량은 비워도 됩니다.
+자동 차감은 기본으로 켜집니다. 각 차수의 생산 → 추가 점검 → 사이즈 교체 순서로 기기 시각에 따라 차감합니다. 실제 설비와 연결되지 않으므로 생산이 중단되면 자동 차감을 끄고 잔량을 확인하세요. 다시 켜면 남은 초부터 이어집니다. 2·3차 잔량을 비우면 첫 빈칸 직전 차수까지의 피치와 시간으로 필요 본수를 예상합니다. 빈칸 이후는 제외하며 0본은 입력한 값으로 처리합니다. 1차 잔량도 비어 있으면 1차 피치로 계산합니다.
 
-Plan up to three runs with separate pitches and changeover times. Enter extra inspection once. Earlier quantities are fixed. Leave the last quantity blank to calculate demand, or enter it to see the difference.
+Auto deduction starts on. Each run proceeds through production, inspection and changeover using the device clock. The calculator has no equipment connection. Pause deduction during stoppages and check actual quantities. Resuming preserves partial seconds. A blank quantity in run 2 or 3 uses the preceding runs for the estimate. Runs from the first blank onward are excluded. Zero is an explicit quantity. If the first quantity is blank, the first pitch still gives an estimate.
 
 | 16:25 → 18:25 | 필요 / Required | 결과 / Result |
 |---|---:|---|
 | [1차 / One run](docs/images/example-1.png) | 80 | 일치 / On target |
 | [2차 / Two runs](docs/images/example-2.png) | 90 | 5본 초과 / 5 excess |
-| [3차 / Three runs](docs/images/dashboard-ko.png) | 80 | 10본 부족 / 10 short |
+| [3차 / Three runs](docs/images/dashboard-ko.png) | 68 | 2본 초과 / 2 excess |
 
 부족·초과 모두 0~4본은 초록, 5~9본은 주황, 10본부터 빨강입니다. / Both shortages and excesses use green for 0–4, orange for 5–9 and red for 10 or more.
 

@@ -10,7 +10,7 @@ export function AlarmDialog({ alert, language, onConfirm, t }) {
 
   return (
     <div className="alarm-dialog-backdrop" role="presentation">
-      <section className="alarm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="alarm-dialog-title" aria-describedby="alarm-dialog-description">
+      <section onKeyDown={e=>{if(e.key==="Tab"){e.preventDefault();confirmButton.current?.focus();}}} className="alarm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="alarm-dialog-title" aria-describedby="alarm-dialog-description">
         <p className="alarm-dialog__eyebrow">{t("alertEyebrow")}</p>
         <h2 id="alarm-dialog-title">{t("alertTitle")}</h2>
         <p id="alarm-dialog-description">

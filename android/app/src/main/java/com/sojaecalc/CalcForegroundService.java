@@ -22,7 +22,7 @@ public final class CalcForegroundService extends Service {
     private static final int DEFAULT_ALARM_THRESHOLD = 100;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final AlertVibration alertVibration = new AlertVibration();
-    private boolean alarmFired;
+    private long firedTarget;
     private String channelLanguage = "";
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
@@ -88,24 +88,28 @@ public final class CalcForegroundService extends Service {
         target.set(Calendar.MILLISECOND, 0);
         if (!target.after(now)) target.add(Calendar.DATE, 1);
 
-        double seconds = (target.getTimeInMillis() - now.getTimeInMillis()) / 1000.0
-            - Math.max(0, prefs.getFloat("checkMinutes", 0)) * 60;
-        int required = 0;
+        long nowSeconds = now.getTimeInMillis() / 1000;
+        double available = target.getTimeInMillis() / 1000 - nowSeconds;
+        int required;
         try {
-            org.json.JSONArray runs = new org.json.JSONArray(prefs.getString("schedule", "[]"));
-            for (int i = 0; i < runs.length(); i++) {
+            org.json.JSONObject snapshot = new org.json.JSONObject(prefs.getString("schedule", "{}"));
+            org.json.JSONArray runs = snapshot.getJSONArray("rows");
+            double[][] rows = new double[runs.length()][5];
+            for (int i = 0; i < rows.length; i++) {
                 org.json.JSONArray run = runs.getJSONArray(i);
-                int capacity = Math.max(0, (int) Math.floor((seconds - run.getDouble(0)) / run.getDouble(1)));
-                required += Math.min(capacity, run.optInt(2, Integer.MAX_VALUE));
+                for (int j = 0; j < rows[i].length; j++) rows[i][j] = run.getDouble(j);
             }
-        } catch (org.json.JSONException invalidSchedule) {
+            double elapsed = snapshot.getBoolean("auto") ? Math.max(0, nowSeconds - snapshot.getLong("at")) : 0;
+            required = ChargePlan.required(rows, elapsed, available);
+        } catch (org.json.JSONException | IllegalArgumentException invalidSchedule) {
             return;
         }
         int alarmThreshold = Math.max(1, prefs.getInt("alarmThreshold", DEFAULT_ALARM_THRESHOLD));
         boolean warning = prefs.getBoolean("alarmOn", false) && required > 0 && required <= alarmThreshold;
         String language = language(prefs);
         if (!warning) {
-            alarmFired = false;
+            firedTarget = 0;
+            alertVibration.cancel();
             AlertSignal.cancel(this);
         }
         String title = warning
@@ -116,8 +120,8 @@ public final class CalcForegroundService extends Service {
             : LocalizedText.requiredBody(language);
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(title, body));
-        if (warning && !alarmFired) {
-            alarmFired = true;
+        if (warning && firedTarget != target.getTimeInMillis()) {
+            firedTarget = target.getTimeInMillis();
             AlertSignal.show(this, language, required);
             alertVibration.start(this);
         }

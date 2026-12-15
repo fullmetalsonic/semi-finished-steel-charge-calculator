@@ -1,148 +1,115 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { calculatePlan, normalizeAlarmThreshold } from "./domain/calculator.js";
+import { useEffect, useMemo, useState } from "react";
+import { normalizeAlarmThreshold } from "./domain/calculator.js";
 import { INITIAL_SETTINGS } from "./domain/defaultSettings.js";
 import { migrateStoredSettings } from "./domain/settingsMigration.js";
-import { formatClock, formatNumber } from "./domain/format.js";
+import { advance, forecast, restorePlan, alarmSnapshot } from "./domain/timeline.js";
+import { getAlarmCycleId } from "./domain/alarm.js";
+import { formatNumber } from "./domain/format.js";
 import { createTranslator, resolveLanguage } from "./domain/i18n.js";
 import { useStoredState } from "./hooks/useStoredState.js";
-import { useAlarmAlert } from "./hooks/useAlarmAlert.js";
 import { useAlarmAttentionTitle } from "./hooks/useAlarmAttentionTitle.js";
 import { AlarmDialog } from "./components/AlarmDialog.jsx";
 import { AlarmSettings } from "./components/AlarmSettings.jsx";
-import { ProductionPlan } from "./components/ProductionPlan.jsx";
+import { ProductionPlan, clock } from "./components/ProductionPlan.jsx";
 import { LanguageSelector } from "./components/LanguageSelector.jsx";
 import { UpdateCheck } from "./components/UpdateCheck.jsx";
 
+const seconds = () => Math.floor(Date.now()/1000);
+
 export function App() {
   const [settings, setSettings] = useStoredState("sojae-calc-v1", INITIAL_SETTINGS, migrateStoredSettings);
-  const [now, setNow] = useState(() => new Date());
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [alarmNotice, setAlarmNotice] = useState("");
-  const language = resolveLanguage(settings.languageMode);
-  const t = useMemo(() => createTranslator(language), [language]);
-  const alarmThreshold = normalizeAlarmThreshold(settings.alarmThreshold);
+  const [now, setNow] = useState(seconds);
+  const [initial] = useState(()=>restorePlan(settings,now));
+  const base = settings.timeline ?? initial;
+  const lang = resolveLanguage(settings.languageMode);
+  const t = useMemo(()=>createTranslator(lang),[lang]);
+  const threshold = normalizeAlarmThreshold(settings.alarmThreshold);
+  const target = { hour:settings.targetHour, minute:settings.targetMinute };
+  const plan = forecast(advance(base,now),now,target);
+  const { quantity, targetAt } = plan;
+  const cycle = getAlarmCycleId(targetAt);
+  const eligible = settings.alarmOn && quantity>0 && quantity<=threshold;
+  const [openCycle,setOpenCycle] = useState(null);
+  const active = eligible && openCycle===cycle;
 
-  useEffect(() => {
-    const refresh = () => setNow(new Date());
-    const refreshWhenVisible = () => {
-      if (!document.hidden) refresh();
+  useEffect(()=>{
+    if (!settings.timeline) setSettings(s=>({...s,timeline:s.timeline ?? initial}));
+  },[settings.timeline,initial,setSettings]);
+  useEffect(()=>{ document.documentElement.lang=lang; },[lang]);
+  useEffect(()=>{
+    const sync=()=>setNow(seconds());
+    const id=setInterval(sync,500);
+    const unsubscribe=window.desktopBridge?.onResume?.(sync);
+    window.addEventListener("focus",sync);
+    window.addEventListener("pageshow",sync);
+    document.addEventListener("visibilitychange",sync);
+    return ()=>{
+      clearInterval(id);
+      unsubscribe?.();
+      window.removeEventListener("focus",sync);
+      window.removeEventListener("pageshow",sync);
+      document.removeEventListener("visibilitychange",sync);
     };
-    const intervalId = window.setInterval(refresh, 1_000);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("pageshow", refresh);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("pageshow", refresh);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
-  }, []);
+  },[]);
 
-  useEffect(() => {
-    const unsubscribe = window.desktopBridge?.onResume?.(() => setNow(new Date()));
-    return () => unsubscribe?.();
-  }, []);
+  const schedule = useMemo(()=>alarmSnapshot(base),[base]);
+  const enabled = Boolean(settings.alarmOn && quantity!=null);
+  useEffect(()=>{
+    window.AndroidBridge?.updateConfig?.(target.hour,target.minute,schedule,0,enabled,threshold,lang);
+  },[target.hour,target.minute,schedule,enabled,threshold,lang]);
 
-  const plan = calculatePlan(settings, now);
-  const { required } = plan;
-  const schedule = required ? JSON.stringify(plan.rows.map(({ start, pitch, limit }) => [start, pitch, limit])) : "";
-
-  const normalTitle = useMemo(() => {
-    const quantityText = required ? formatNumber(required.quantity, language) : "—";
-    return t("dynamicTitle", { quantity: quantityText });
-  }, [language, required, t]);
-
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
-
-  useEffect(() => {
-    window.AndroidBridge?.updateConfig?.(
-      Number(settings.targetHour),
-      Number(settings.targetMinute),
-      schedule,
-      Number(settings.checkMinutes),
-      Boolean(settings.alarmOn && schedule),
-      alarmThreshold,
-      language,
-    );
-  }, [alarmThreshold, language, settings.alarmOn, settings.checkMinutes, schedule, settings.targetHour, settings.targetMinute]);
-
-  const raiseAlarm = useCallback((alert) => {
-    const message = t("alarmNotice", {
-      quantity: formatNumber(alert.quantity, language),
-      threshold: formatNumber(alert.threshold, language),
-    });
-    setSettings((current) => ({ ...current, acknowledgedAlarmCycle: alert.cycleId }));
-    setAlarmNotice(message);
-    window.desktopBridge?.raiseAlarm?.(t("notificationTitle"), message, language);
-  }, [language, setSettings, t]);
-
-  const { activeAlert, dismissAlert } = useAlarmAlert({
-    alarmOn: settings.alarmOn,
-    threshold: alarmThreshold,
-    required,
-    acknowledgedCycleId: settings.acknowledgedAlarmCycle,
-    onRaise: raiseAlarm,
-  });
-
-  const attentionTitleFrames = useMemo(() => [
-    t("tabAlertRed"),
-    t("tabAlertYellow"),
-  ], [t]);
-  useAlarmAttentionTitle({
-    active: Boolean(activeAlert),
-    baseTitle: normalTitle,
-    frames: attentionTitleFrames,
-  });
-
-  const update = (field) => (value) => setSettings((current) => ({ ...current, [field]: value }));
-  const setTarget = ({ hour, minute }) => setSettings((current) => ({ ...current, targetHour: hour, targetMinute: minute }));
-  const toggleAlarm = () => {
-    if (!settings.alarmOn) {
-      window.AndroidBridge?.requestNotificationPermission?.();
+  useEffect(()=>{
+    if (!eligible || (openCycle && openCycle!==cycle)) {
+      if(openCycle) window.desktopBridge?.clearAlarmAttention?.();
+      setOpenCycle(null);
+      if(!eligible && settings.acknowledgedAlarmCycle)
+        setSettings(s=>({...s,acknowledgedAlarmCycle:null}));
+      return;
     }
-    if (settings.alarmOn) window.desktopBridge?.clearAlarmAttention?.();
-    setSettings((current) => ({ ...current, alarmOn: !current.alarmOn }));
-    setAlarmNotice("");
-  };
+    if(settings.acknowledgedAlarmCycle===cycle || openCycle===cycle) return;
+    setOpenCycle(cycle);
+    setSettings(s=>({...s,acknowledgedAlarmCycle:cycle}));
+    window.desktopBridge?.raiseAlarm?.(t("notificationTitle"),t("alarmNotice",{
+      quantity:formatNumber(quantity,lang),threshold:formatNumber(threshold,lang)
+    }),lang);
+  },[eligible,cycle,openCycle,settings.acknowledgedAlarmCycle,quantity,threshold,lang,t,setSettings]);
 
-  const confirmAlarm = () => {
-    dismissAlert();
-    window.desktopBridge?.clearAlarmAttention?.();
-  };
+  const frames=useMemo(()=>[t("tabAlertRed"),t("tabAlertYellow")],[t]);
+  useAlarmAttentionTitle({active,frames,baseTitle:t("dynamicTitle",{
+    quantity:quantity==null?"—":formatNumber(quantity,lang)
+  })});
 
-  return (
-    <div className="app-shell">
+  function modify(fn){
+    const at=seconds();
+    setNow(at);
+    setSettings(s=>({...s,timeline:fn(advance(s.timeline ?? initial,at))}));
+  }
+  const setTarget=({hour,minute})=>setSettings(s=>({...s,targetHour:hour,targetMinute:minute}));
+  const toggleAlarm=()=>{
+    if(!settings.alarmOn) window.AndroidBridge?.requestNotificationPermission?.();
+    else window.desktopBridge?.clearAlarmAttention?.();
+    setSettings(s=>({...s,alarmOn:!s.alarmOn,acknowledgedAlarmCycle:null}));
+  };
+  return <div className="app-shell">
+    <div inert={active}>
       <header className="app-header">
         <div className="app-name">
           <h1>{t("appTitle")}</h1>
           {(window.AndroidBridge || window.desktopBridge) && <UpdateCheck t={t} />}
         </div>
-        <div className="app-clock" aria-label={t("clockLabel")}>
-          <span className="app-clock__label">{t("clockLabel")}</span>
-          <strong className="app-clock__value">{formatClock(now, language)}</strong>
-        </div>
+        <div className="app-clock"><span className="app-clock__label">{t("clockLabel")}</span>
+          <strong className="app-clock__value">{clock(now)}</strong></div>
       </header>
-
       <main className="app-main">
-        <ProductionPlan {...{ settings, setSettings, plan, now, language, t, update }}
-          picker={{hour: settings.targetHour, minute: settings.targetMinute, onChange: setTarget,
-            open: pickerOpen, onToggle: () => setPickerOpen(open => !open), onClose: () => setPickerOpen(false)}} />
+        <ProductionPlan {...{plan,lang,t,now,base,modify,target,setTarget}} />
         <footer className="app-footer">
-          <LanguageSelector mode={settings.languageMode} onChange={update("languageMode")} t={t} />
-          <AlarmSettings
-            alarmOn={settings.alarmOn}
-            threshold={settings.alarmThreshold}
-            onToggle={toggleAlarm}
-            onThresholdChange={update("alarmThreshold")}
-            t={t}
-          />
+          <AlarmSettings t={t} threshold={threshold} alarmOn={settings.alarmOn}
+            onThresholdChange={alarmThreshold=>setSettings(s=>({...s,alarmThreshold}))} onToggle={toggleAlarm}/>
+          <LanguageSelector mode={settings.languageMode} onChange={languageMode=>setSettings(s=>({...s,languageMode}))} t={t}/>
         </footer>
-        {alarmNotice && <p className="alarm-notice" role="status">{alarmNotice}</p>}
       </main>
-      {activeAlert && <AlarmDialog alert={activeAlert} language={language} onConfirm={confirmAlarm} t={t} />}
     </div>
-  );
+    {active && <AlarmDialog alert={{quantity,threshold,targetAt}} language={lang} t={t}
+      onConfirm={()=>{setOpenCycle(null);window.desktopBridge?.clearAlarmAttention?.();}}/>}
+  </div>;
 }

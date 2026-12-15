@@ -1,4 +1,4 @@
-# Calculation specification v0.1.14
+# Calculation specification v0.1.16
 
 ## Inputs
 
@@ -12,9 +12,11 @@
 
 ## One to three runs
 
-Start offsets are measured in seconds from now. The first offset is zero. Each next offset adds the previous quantity × pitch and the intervening changeover in seconds. The expected finish includes extra inspection once, after the final run. Display times include seconds.
+Auto deduction starts on. Each run proceeds through production, inspection and changeover using the device clock. The calculator has no equipment connection. Pause deduction during stoppages and check actual quantities. Resuming preserves partial seconds.
 
-For a target at or before now, use the next day. Subtract inspection from the time to target. For each run, subtract its start offset, divide by pitch and round down, with a minimum of zero. Cap earlier runs at their entered quantities. Sum all runs to obtain required charges. Leave only the last quantity blank for demand only.
+A blank quantity in run 2 or 3 uses the preceding runs for the estimate. Runs from the first blank onward are excluded. Zero is an explicit quantity. If the first quantity is blank, the first pitch still gives an estimate.
+
+Offset = work and inspection of preceding runs plus changeovers through this run. Capacity = floor((seconds until target − offset − remaining inspection in this run + partial pitch credit) / pitch), minimum zero. Earlier runs are capped at their remaining quantity. A target at or before now rolls forward one day.
 
 Difference = required minus entered total. Positive means shortage. Multiply the absolute difference by 1.8 t and round to one decimal. Without a final quantity, show required tonnes instead.
 
@@ -22,5 +24,5 @@ Difference = required minus entered total. Positive means shortage. Multiply the
 
 - An alert is raised when alerts are on and the required charge quantity is above `0` and at or below the configured threshold.
 - Turning on alerts while already at or below the threshold raises an alert immediately.
-- The web and Windows apps use the target date and time as the alert cycle ID, so each target time produces at most one alert.
+- Switch off and on to rearm for the same target.
 - On first reaching the threshold, Android shows the in-app modal when open or requests a system heads-up alert in the background. It vibrates for 30 seconds without a warning sound, and resets the alert state when the required quantity rises above the threshold.
