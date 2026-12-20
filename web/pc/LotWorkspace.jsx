@@ -218,7 +218,7 @@ function DesktopLots({quantity,progress,header,children}) {
           placeholder="여기에 엑셀 범위를 붙여넣으세요"/>
         {error && <p role="alert" className="lot-warning">{error}</p>}
         {notice && error && <p>{notice}</p>}
-        <p><b>Lot번호 · 규격약호 · 본수(G) · 장입순서</b>만 읽습니다. 편성본수(H)는 제외합니다.</p>
+        <p><b>Lot번호 · 규격약호 · 본수(G) · 장입순서</b>로 계산합니다. 주문치수(B)와 추출온도(Q)는 표시용이며 편성본수(H)는 제외합니다.</p>
         <p className="lot-note">장표는 저장하거나 전송하지 않습니다. 새로고침하면 지워집니다.</p>
         {items.length>0 && <div className="lot-actions">
           <button type="button" onClick={()=>open(2)}>장표로 돌아가기</button>
@@ -261,7 +261,7 @@ function DesktopLots({quantity,progress,header,children}) {
           </div>}
           <div className="lot-table" ref={table}>
             <table aria-label="장입순서별 계산 내역">
-              <thead><tr>{["순서","LOT","규격","본수","장입","누계","남음"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
+              <thead><tr>{["순서","주문치수","LOT","규격","추출온도","본수","장입","누계","남음"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
               <tbody>{(result?.rows??items).map((r,i)=>{
                 const first=String(r.order)===start, last=r.order===result?.stop?.order;
                 const used=ready && (first || r.take>0);
@@ -269,7 +269,8 @@ function DesktopLots({quantity,progress,header,children}) {
                 const boundary=result?.limit?.order===r.order;
                 return <tr key={r.order} data-order={r.order} className={boundary?"lot-limit":last?"lot-end":first?"lot-start":r.state==="before"?"lot-before":""}>
                   <td>{r.order}{first&&<small>시작</small>}{last&&<small>{result.short?"마지막":"끝"}</small>}{boundary&&<small>중단</small>}</td>
-                  <th scope="row">{r.lot}</th><td>{r.spec}{changed&&<small>변경</small>}</td>
+                  <td>{r.size??"—"}</td><th scope="row">{r.lot}</th><td>{r.spec}{changed&&<small>변경</small>}</td>
+                  <td>{r.temperature??"—"}</td>
                   <td>{fmt(r.count)}</td><td>{used?fmt(r.take):"—"}</td><td>{used?fmt(r.total):"—"}</td><td>{used?fmt(r.left):"—"}</td>
                 </tr>;
               })}</tbody>

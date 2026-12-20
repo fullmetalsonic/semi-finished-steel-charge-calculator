@@ -67,3 +67,39 @@ test("구간별 불변식 및 비변경, 각 줄의 잔여·누계·부족 검�
   }
   assert.deepEqual(rows,copy);
 });
+
+test("Q 추출온도 원문 보존, 순서별 분할 LOT, 인접 열과 H 무시",()=>{
+  const wide=(base,temp)=>[base,"","","","","999",temp,"888"].join("\t");
+  const header=wide(data.split("\r\n")[2],'"추출 \n 온도"');
+  const lines=[row("SAME","A",10,99,2),row("SAME","B",20,88,1),row("SAME","A",5,70,3)];
+  const raw=[header,...lines.map((r,i)=>wide(r,["1,210.0 ℃","1195",""][i]))].join("\r\n");
+  const parsed=parseLots(raw);
+  assert.deepEqual(parsed.map(r=>[r.order,r.temperature,r.count]),[[1,"1195",20],[2,"1,210.0 ℃",10],[3,undefined,5]]);
+  const without=parseLots(raw.replace('"추출 \n 온도"',"추출온도예정"));
+  assert.ok(without.every(r=>r.temperature===undefined));
+  const quantities=rows=>allocateLots(rows,"1","6",12).rows.map(r=>[r.take,r.total,r.left]);
+  assert.deepEqual(quantities(parsed),quantities(without));
+  assert.deepEqual(quantities(parsed),[[6,6,0],[6,12,4],[0,12,5]]);
+});
+test("추출온도 헤더가 없거나 모호하거나 오류인 경우 수량만 사용",()=>{
+ const header="Lot번호\t규격약호\t본수\t장입순서";
+ const read=(names,values)=>parseLots(header+"\t"+names+"\nX\tA\t5\t1\t"+values)[0].temperature;
+ assert.equal(read("추출온도\t추출 온도","1010\t1020"),undefined);
+ assert.equal(read("예열온도\t온도","1010\t1020"),undefined);
+ for(const v of ["#N/A","=1+1","온도"," "])assert.equal(read("추출온도",v),undefined);
+ assert.equal(read("추출온도","1170.50°C"),"1170.50°C");
+});
+
+test("주문치수만 표시하고 생산치수나 인접 열을 대신 읽지 않는다",()=>{
+  const read=(name,value)=>parseLots([
+    ["번호",name,"Lot번호","규격약호","생산치수","생산 사이즈","본수","편성본수","장입순서"].join("\t"),
+    ["9",value,"SPLIT","ABC","88","99","45","87","3"].join("\t")
+  ].join("\r\n"))[0];
+  for (const value of ["Ø 35.0","22.5","0012","120×130","16 mm"]) {
+    const r=read('"주문 \n치수"',value);
+    assert.equal(r.size,value);
+    assert.equal(r.count,45);
+  }
+  for (const name of ["치수","생산치수","생산 사이즈","주문사이즈",""]) assert.equal(read(name,"45").size,undefined);
+  for (const value of ["","#REF!","=5+5","<img>","1".repeat(25)]) assert.equal(read("주문치수",value).size,undefined);
+});

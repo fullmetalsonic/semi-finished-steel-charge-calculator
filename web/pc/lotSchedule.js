@@ -1,4 +1,4 @@
-// Read only the scheduled sequence and identifiers from Excel clipboard text.
+// Size and temperature are optional display text. Only order and counts drive allocation.
 // Numbers are validated before they can affect the advisory result.
 const norm = v=>v.normalize("NFKC").replace(/\s/g,"");
 function tsv(raw){
@@ -29,20 +29,22 @@ function header(row) {
   // Full A:I template: never substitute the nearby planned count for G.
   if (indices[0]===2 && indices[1]===3 && indices[3]===8 && indices[2]!==6)
     throw Error("G열이 본수가 아닙니다. 원본 장표의 열 위치를 확인해 주세요.");
-  return indices;
+  const unique=name=>names.indexOf(name)===names.lastIndexOf(name) ? names.indexOf(name) : -1;
+  return {indices,temperature:unique("추출온도"),size:unique("주문치수")};
 }
 export function parseLots(raw) {
   if (raw.length>2_000_000) throw Error("복사 범위가 너무 큽니다. 제목과 사용 중인 행만 복사해 주세요.");
   const records=tsv(raw.replace(/^\uFEFF/,""));
   const items=[], seen=new Set();
-  let idx, sum=0, declared=null;
+  let idx, optional, sum=0, declared=null;
   for (const [n,row] of records.entries()) {
     const cols=row.map(v=>v.trim());
     if (!cols.some(Boolean)) continue;
     const head=header(cols);
     if (head) {
-      if (idx && head.some((v,i)=>v!==idx[i])) throw Error("표 중간에 열 위치가 바뀝니다. 한 장표만 복사해 주세요.");
-      idx=head;
+      if (idx && head.indices.some((v,i)=>v!==idx[i])) throw Error("표 중간에 열 위치가 바뀝니다. 한 장표만 복사해 주세요.");
+      idx=head.indices;
+      optional=head;
       continue;
     }
     if (!idx) continue;
@@ -63,7 +65,16 @@ export function parseLots(raw) {
     seen.add(order);
     sum+=count;
     if (!Number.isSafeInteger(sum)) throw Error("본수 합계가 계산 범위를 넘습니다.");
-    items.push({order,lot,spec,count});
+    const item={order,lot,spec,count};
+    const size=cols[optional.size];
+    if (size && size.length<=24 &&
+        /^(?:[ØøΦφ⌀] *)?\d+(?:[.,]\d+)?(?: *[xX×*] *\d+(?:[.,]\d+)?){0,2}(?: *(?:mm|㎜|[ØøΦφ⌀]))?$/i.test(size))
+      item.size=size;
+    const temperature=cols[optional.temperature];
+    // Keep the clipboard spelling, including thousands separators, decimals and units.
+    if (temperature && /^[+−-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?(?:[ \u00a0]*(?:℃|°[ ]?C|°))?$/i.test(temperature))
+      item.temperature=temperature;
+    items.push(item);
   }
   if (!idx) throw Error("Lot번호, 규격약호, 본수(G열), 장입순서가 있는 헤더를 포함해 복사해 주세요.");
   if (!items.length) throw Error("헤더 아래에 장입할 데이터가 없습니다.");

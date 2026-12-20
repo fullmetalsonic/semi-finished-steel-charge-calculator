@@ -37,7 +37,7 @@
 .lot-controls select,.lot-controls input {min-width:0;min-height:36px;padding:5px 8px;font-size:16px}
 .lot-controls input:disabled {background:var(--canvas)}
 .lot-controls strong {color:#087352;font-size:24px;line-height:36px}
-.lot-table td:nth-child(3) small {color:#526176;font-weight:600}
+.lot-table td:nth-child(4) small {color:#526176;font-weight:600}
 .lot-summary,.lot-outcome {background:var(--green-soft);color:#0b6047;border:0;border-left:4px solid var(--green);padding:10px 14px;text-align:left;line-height:1.45;font-weight:700;overflow-wrap:anywhere}
 .lot-outcome {justify-content:space-between;font-size:17px}
 .lot-outcome span {font-size:15px}
@@ -48,8 +48,13 @@
 .lot-table table {width:100%;border-spacing:0;table-layout:fixed}
 .lot-table th,.lot-table td {padding:4px 10px;line-height:22px;text-align:right;border-bottom:1px solid var(--line);overflow-wrap:anywhere;word-break:normal}
 .lot-table thead th {position:sticky;top:0;background:#eaf0f8;color:#394e69;font-size:14px}
-.lot-table :is(th,td):nth-child(-n+3) {text-align:left}
-.lot-table thead th:nth-child(2),.lot-table thead th:nth-child(3) {width:21%}
+.lot-table :is(th,td):nth-child(-n+4) {text-align:left}
+.lot-table thead th:nth-child(3),.lot-table thead th:nth-child(4) {width:21%}
+@media(min-width:960px) {
+  .lot-table thead th:first-child {width:12%}
+  .lot-table thead th:nth-child(3),.lot-table thead th:nth-child(4) {width:16%}
+  .lot-table thead th:nth-child(2),.lot-table thead th:nth-child(5) {width:12%}
+}
 .lot-table small {display:inline-block;vertical-align:middle;line-height:16px;padding-left:6px;font-weight:700}
 .lot-start {color:#174eaa;background:var(--blue-soft);font-weight:700}
 .lot-end {color:#0b6047;background:#e1f6ec;font-weight:700}
@@ -76,7 +81,7 @@
   .lot-outcome span {font-size:14px}
   .lot-table th,.lot-table td {font-size:13px;padding:8px 2px}
   .lot-table thead th {font-size:12px}
-  .lot-table thead th:nth-child(2),.lot-table thead th:nth-child(3) {width:20%}
+  .lot-table thead th:nth-child(3),.lot-table thead th:nth-child(4) {width:20%}
   .lot-table small {display:block;font-size:11px;padding:0}
 }
 
