@@ -2,7 +2,7 @@
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.1-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.2-pc.html").href;
 const {sample,line}=require("./lot-fixture.cjs");
 (async()=>{
   const b=await chromium.launch({channel:"chrome"});
