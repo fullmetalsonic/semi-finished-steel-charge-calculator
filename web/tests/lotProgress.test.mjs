@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {advance,run} from "../src/domain/timeline.js";
-import {allocateLots} from "../pc/lotSchedule.js";
+import {advance,run,forecast} from "../src/domain/timeline.js";
+import {allocateLots,extractionAt} from "../pc/lotSchedule.js";
 import {completedPieces,manualPosition,followLots} from "../pc/lotProgress.js";
 
 const rows=[5,3,0,8,4].map((count,i)=>({count,order:i+10,lot:i<2?"SPLIT":"DEMO"+i,spec:String(i)}));
@@ -54,4 +54,32 @@ test("absolute endpoint is stable within a row including after rollover",()=>{
     const {stop}=allocateLots(rows,start,remaining,target);
     assert.deepEqual([stop.order,stop.count,stop.through],[11,3,2]);
   }
+});
+
+test("LOT 시각은 마지막 추출까지, 이후 점검은 다음 본부터 반영",()=>{
+  const at=Math.floor(new Date(2026,0,1,12).getTime()/1000);
+  const target={hour:12,minute:5};
+  const state={...plan,at};
+  const stamps=[10,20,160,180,185,190,195];
+  for (const elapsed of [0,9,10,15,20,60,80,100,139,140,159,160,180,182,185]){
+    const now=at+elapsed;
+    const f=forecast(advance(state,now),now,target);
+    const future=stamps.filter(t=>t>elapsed);
+    assert.deepEqual(future.map((_,i)=>extractionAt(f,now,i+1)-at),future);
+    assert.equal(extractionAt(f,now,0),null);
+    assert.equal(extractionAt(f,now,f.quantity+1),null);
+  }
+});
+
+test("목표 전 일부만 추출, 미입력 차수, 0본과 잘못된 피치",()=>{
+  const at=Math.floor(new Date(2026,0,1,12).getTime()/1000);
+  const f=rows=>forecast(advance({at,auto:true,rows},at),at,{hour:12,minute:5});
+  const partial=f([run(60,8,1),run(30,100,0,2)]);
+  assert.equal(partial.quantity,4);
+  assert.equal(extractionAt(partial,at,4),at+240);
+  assert.equal(extractionAt(partial,at,5),null);
+  const blank=f([run(40,""),run(12,"")]);
+  assert.equal(extractionAt(blank,at,7),at+280);
+  assert.equal(extractionAt(f([run("",12)]),at,1),null);
+  assert.equal(extractionAt(f([run(40,0,1),run(15,5,0,1)]),at,1),at+135);
 });

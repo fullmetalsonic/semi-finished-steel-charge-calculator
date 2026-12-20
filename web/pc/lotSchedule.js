@@ -85,6 +85,21 @@ export function parseLots(raw) {
   return items.sort((a,b)=>a.order-b.order);
 }
 
+// The nth extraction ends before that run's post-production inspection.
+// Use the live forecast's remaining delays and partial pitch, not its historical start.
+export function extractionAt(plan,now,n) {
+  if (!Number.isSafeInteger(n) || n<1 || plan.quantity==null || n>plan.quantity) return null;
+  let at=now;
+  for (const r of plan.rows) {
+    if (r.pending) break;
+    at+=r.changeLeft;
+    if (n<=r.needed) return at+n*r.pitch-r.credit;
+    at+=r.needed*r.pitch-r.credit+r.checkLeft;
+    n-=r.needed;
+  }
+  return null;
+}
+
 export function allocateLots(items,start,remainingText,target) {
   if (start==="" || remainingText==="" || !Number.isSafeInteger(target) || target<0) return null;
   const seq=[...items].sort((a,b)=>a.order-b.order);
@@ -92,7 +107,7 @@ export function allocateLots(items,start,remainingText,target) {
   if (i<0) return null;
   const remaining=parseCount(String(remainingText));
   if (!Number.isSafeInteger(remaining) || remaining>seq[i].count)
-    return {error:"현재 LOT 잔량은 0~"+seq[i].count+"본으로 입력해 주세요."};
+    return {error:"현재 LOT의 로내 잔량은 0~"+seq[i].count+"본으로 입력해 주세요."};
   let total=0, stop=null, limit=null;
   const rows=seq.map((r,j)=>{
     const prev=seq[j-1];

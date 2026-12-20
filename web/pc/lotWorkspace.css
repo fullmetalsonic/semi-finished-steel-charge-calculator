@@ -46,14 +46,15 @@
 .lot-summary.lot-warning,.lot-outcome.lot-warning {border-color:var(--amber)}
 .lot-table {overflow:auto;min-height:0;border:1px solid var(--line);scroll-padding-top:45px}
 .lot-table table {width:100%;border-spacing:0;table-layout:fixed}
-.lot-table th,.lot-table td {padding:4px 10px;line-height:22px;text-align:right;border-bottom:1px solid var(--line);overflow-wrap:anywhere;word-break:normal}
+.lot-table th,.lot-table td {padding:4px 10px;line-height:22px;text-align:center;border-bottom:1px solid var(--line);overflow-wrap:anywhere;word-break:normal}
 .lot-table thead th {position:sticky;top:0;background:#eaf0f8;color:#394e69;font-size:14px}
-.lot-table :is(th,td):nth-child(-n+4) {text-align:left}
 .lot-table thead th:nth-child(3),.lot-table thead th:nth-child(4) {width:21%}
 @media(min-width:960px) {
-  .lot-table thead th:first-child {width:12%}
-  .lot-table thead th:nth-child(3),.lot-table thead th:nth-child(4) {width:16%}
-  .lot-table thead th:nth-child(2),.lot-table thead th:nth-child(5) {width:12%}
+  .lot-table th,.lot-table td {padding-inline:8px;font-variant-numeric:tabular-nums}
+  .lot-table thead th:first-child,.lot-table thead th:nth-child(7) {width:11%}
+  .lot-table thead th:nth-child(2),.lot-table thead th:last-child {width:10%}
+  .lot-table thead th:nth-child(3),.lot-table thead th:nth-child(4),.lot-table thead th:nth-child(8) {width:13%}
+  .lot-table thead th:nth-child(5) {width:12%}
 }
 .lot-table small {display:inline-block;vertical-align:middle;line-height:16px;padding-left:6px;font-weight:700}
 .lot-start {color:#174eaa;background:var(--blue-soft);font-weight:700}
@@ -120,7 +121,7 @@
 .lot-view > :not(.lot-table) {flex:none}
 .lot-view .lot-table {flex:1 1 0;min-height:100px}
 .lot-view p,.lot-view p.lot-warning,.lot-view .lot-outcome {margin:0;padding:5px 10px}
-.lot-controls {display:grid;grid-template-columns:minmax(0,1fr) auto 210px auto auto;gap:16px;align-items:center;font-size:15px;font-weight:650}
+.lot-controls {display:grid;grid-template-columns:minmax(0,1fr) auto 238px auto auto;gap:16px;align-items:center;font-size:15px;font-weight:650}
 .lot-controls label,.lot-required {display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
 .lot-remaining {display:grid;grid-template-columns:auto minmax(0,1fr) 36px;align-items:center}
 .lot-remaining label {margin-right:8px}
@@ -150,7 +151,7 @@
 .lot-link:disabled span {background:#718096}
 .lot-controls .lot-link span {width:60px}
 @media(max-width:1150px) {
-  .lot-controls {gap:8px;grid-template-columns:minmax(0,1fr) auto 177px auto auto;font-size:14px}
+  .lot-controls {gap:8px;grid-template-columns:minmax(0,1fr) auto 203px auto auto;font-size:14px}
   .lot-controls .lot-link {font-size:13px;gap:5px;padding:0}
   .lot-jumps button {padding-inline:7px}
 }

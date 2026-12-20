@@ -2,7 +2,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const {sample,line}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.2-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.3-pc.html").href;
 const sheet=[...sample.split("\r\n").slice(0,3),...Array.from({length:100},(_,i)=>line(i+1,"DEMO-"+String(i+1).padStart(3,"0"),"TEST-A",1,51))].join("\r\n");
 // Paste a synthetic 24-column Excel selection. Only Q is discharge temperature.
 const withTemperature=sheet.split("\r\n").map((row,i)=>{
@@ -48,15 +48,26 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
    for(const [data,size] of [[withTemperature,"Ø 35.0"],[restored,"Ø 35.0"],[original.replace("생산치수","주문치수"),"—"],[original,"Ø 35.0"]]){
      await p.click("#lot-tab-1");await paste(data);await set(1);
      assert.deepEqual(await p.locator("tbody tr:first-child > *").allTextContents(),
-       ["1시작",size,"DEMO-001","TEST-A","1,210.0 ℃","1","1","1","0"]);
+       ["1시작",size,"DEMO-001","TEST-A","1,210.0 ℃","1","1","18:06:00","0"]);
      assert.equal(await p.innerText(".lot-outcome"),outcome);
    }
    assert.equal(await p.innerText("tbody tr:nth-child(2) td:nth-child(2)"),"—");
    assert.equal(await p.innerText(".lot-outcome"),outcome);
-   assert.deepEqual(await p.locator("thead th").allTextContents(),["순서","주문치수","LOT","규격","추출온도","본수","장입","누계","남음"]);
+   assert.deepEqual(await p.locator("thead th").allTextContents(),["순서","주문치수","LOT","규격","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수"]);
    assert.equal(await p.innerText("tbody tr:nth-child(3) td:nth-child(2)"),"22.5");
    assert.deepEqual((await p.locator("tbody td:nth-child(5)").allTextContents()).slice(1,4),["—","—","1190"]);
    const shown=await measure();
+   assert.ok(await p.locator(".lot-table").evaluate(t=>{
+     const cells=[...t.querySelectorAll("tr:first-child > *, tr:last-child > *")];
+     return cells.every(c=>getComputedStyle(c).textAlign==="center") &&
+       [...t.querySelectorAll("tr > :last-child")].every(c=>{
+         const range=document.createRange();range.selectNodeContents(c);
+         const text=range.getBoundingClientRect(),box=c.getBoundingClientRect();
+         return box.right-text.right>=16 && Math.abs(text.left+text.right-box.left-box.right)<2;
+       });
+   }));
+   assert.equal(await p.innerText('[data-order="20"] td:nth-child(8)'),"18:25:00");
+   assert.equal(await p.innerText('[data-order="21"] td:nth-child(8)'),"—");
    assert.equal(shown.visible,before.visible);assert.equal(shown.first,before.first);
    assert.equal(shown.pageScroll,0);
    if(height>=800){
@@ -83,6 +94,32 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
      await set(1);assert.match(await p.innerText(".lot-outcome"),/누락.*12본 부족/);
      assert.equal((await measure()).pageScroll,0);
      if(process.env.LOT_SHOTS)await p.screenshot({path:prefix+"-gap.png"});
+   }
+   if(width===1536 && height===800){
+     const time=order=>p.innerText('[data-order="'+order+'"] td:nth-child(8)');
+     const tick=async iso=>{
+       await p.clock.setFixedTime(Date.parse("2026-12-20T"+iso+"+09:00"));
+       await p.evaluate(()=>window.dispatchEvent(new Event("focus")));
+       await p.waitForFunction(v=>document.querySelector(".app-clock__value").innerText===v,iso);
+     };
+     await p.click("#lot-tab-0");
+     await p.fill("#pitch","60");await p.fill("#remaining","2");await p.fill("#check","1");
+     await p.click(".add");await p.fill("#pitch1","90");await p.fill("#remaining1","2");await p.fill("#change1","2");
+     await p.click(".add");await p.fill("#pitch2","120");await p.fill("#remaining2","8");await p.fill("#change2","1");
+     await p.click("#lot-tab-1");await paste(original);await set(1);
+     assert.deepEqual(await Promise.all([1,2,3,4,5,9,10].map(time)),
+       ["18:06:00","18:07:00","18:11:30","18:13:00","18:16:00","18:24:00","—"]);
+     await tick("18:05:30");assert.equal(await time(1),"18:06:00");
+     await tick("18:07:15");assert.equal(await time(2),"—");assert.equal(await time(3),"18:11:30");
+     await tick("18:09:15");assert.equal(await time(3),"18:11:30");
+     await p.click("#lot-tab-0");await p.click(".auto button");await p.click("#lot-tab-2");
+     await tick("18:09:45");assert.equal(await time(3),"18:12:00");
+     await p.click("#lot-tab-0");await p.click(".auto button");await p.click("#lot-tab-2");
+     await tick("18:10:59");assert.equal(await time(3),"18:12:00");
+     await tick("18:12:00");assert.equal(await time(3),"—");assert.equal(await time(4),"18:13:30");
+     await tick("23:59:50");await set(1);
+     assert.equal(await time(1),"내일 00:01:50");
+     console.log("PASS three pitches, inspection, both changes, partial, pause/resume, midnight");
    }
    await p.close();
   }

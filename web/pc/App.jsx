@@ -107,7 +107,7 @@ export function App() {
   };
   return <div className="app-shell">
     <div inert={active}>
-      <LotWorkspace enabled={desktop} quantity={quantity} progress={{completed,completedNow,auto:base.auto}} header={<>
+      <LotWorkspace enabled={desktop} plan={plan} now={now} progress={{completed,completedNow,auto:base.auto}} header={<>
         <div className="app-name">
           <h1>{t("appTitle")}</h1>
         </div>
