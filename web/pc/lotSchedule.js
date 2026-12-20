@@ -1,0 +1,100 @@
+// Read only the scheduled sequence and identifiers from Excel clipboard text.
+// Numbers are validated before they can affect the advisory result.
+const norm = v=>v.normalize("NFKC").replace(/\s/g,"");
+function tsv(raw){
+ const rows=[]; let row=[], s="", quoted=false, closed=false;
+ for(let i=0;i<raw.length;i++){
+  const c=raw[i];
+  if(quoted){ if(c==='"'){if(raw[i+1]==='"'){s+='"';i++;}else{quoted=false;closed=true;}}else s+=c;continue; }
+  if(c==='"'&&!s&&!closed){quoted=true;continue;}
+  if(c==='\t'||c==='\r'||c==='\n'){
+   row.push(s);s="";closed=false;
+   if(c!=='\t'){rows.push(row);row=[];if(c==='\r'&&raw[i+1]==='\n')i++;}
+   continue;
+  }
+  if(closed) throw Error("따옴표로 묶인 셀 뒤에 잘못된 문자가 있어요.");
+  s+=c;
+ }
+ if(quoted)throw Error("따옴표가 닫히지 않은 셀이 있어요.");
+ row.push(s);rows.push(row);return rows;
+}
+export const parseCount = s => /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(s) ? Number(s.replace(/,/g,"")) : NaN;
+const fields = ["lot번호","규격약호","본수","장입순서"];
+function header(row) {
+  const names = row.map(v=>norm(v).toLowerCase());
+  const indices = fields.map(name=>names.indexOf(name));
+  if (indices.includes(-1)) return null;
+  if (fields.some((name,i)=>names.lastIndexOf(name)!==indices[i]))
+    throw Error("필수 열 이름이 중복됩니다. 한 장표만 복사해 주세요.");
+  // Full A:I template: never substitute the nearby planned count for G.
+  if (indices[0]===2 && indices[1]===3 && indices[3]===8 && indices[2]!==6)
+    throw Error("G열이 본수가 아닙니다. 원본 장표의 열 위치를 확인해 주세요.");
+  return indices;
+}
+export function parseLots(raw) {
+  if (raw.length>2_000_000) throw Error("복사 범위가 너무 큽니다. 제목과 사용 중인 행만 복사해 주세요.");
+  const records=tsv(raw.replace(/^\uFEFF/,""));
+  const items=[], seen=new Set();
+  let idx, sum=0, declared=null;
+  for (const [n,row] of records.entries()) {
+    const cols=row.map(v=>v.trim());
+    if (!cols.some(Boolean)) continue;
+    const head=header(cols);
+    if (head) {
+      if (idx && head.some((v,i)=>v!==idx[i])) throw Error("표 중간에 열 위치가 바뀝니다. 한 장표만 복사해 주세요.");
+      idx=head;
+      continue;
+    }
+    if (!idx) continue;
+    const [lot,spec,g,o]=idx.map(i=>cols[i]||"");
+    const label=cols.slice(0,idx[2]).find(v=>/^(합계|총합계|소계|총계)$/.test(norm(v)));
+    if (label && !o && (!lot || lot===label) && (!spec || spec===label)) {
+      if (norm(label)!=="소계" && g) {
+        if (!Number.isSafeInteger(parseCount(g)) || declared!==null) throw Error("본수 합계 행을 확인해 주세요.");
+        declared=parseCount(g);
+      }
+      continue;
+    }
+    const count=parseCount(g), order=parseCount(o);
+    const invalidId=s=>!s || /[\u0000-\u001f\u202a-\u202e\u2066-\u2069]|^#(N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!)$/i.test(s);
+    if (invalidId(lot) || invalidId(spec) || !Number.isSafeInteger(order) || order<1 || !Number.isSafeInteger(count))
+      throw Error("표 "+(n+1)+"행의 Lot번호·규격약호·본수·장입순서를 확인해 주세요.");
+    if (seen.has(order)) throw Error("장입순서 "+order+"번이 중복됩니다. 원본을 확인해 주세요.");
+    seen.add(order);
+    sum+=count;
+    if (!Number.isSafeInteger(sum)) throw Error("본수 합계가 계산 범위를 넘습니다.");
+    items.push({order,lot,spec,count});
+  }
+  if (!idx) throw Error("Lot번호, 규격약호, 본수(G열), 장입순서가 있는 헤더를 포함해 복사해 주세요.");
+  if (!items.length) throw Error("헤더 아래에 장입할 데이터가 없습니다.");
+  if (declared!==null && declared!==sum) throw Error("표의 본수 합계와 읽은 본수 합계가 다릅니다. 누락된 행을 확인해 주세요.");
+  return items.sort((a,b)=>a.order-b.order);
+}
+
+export function allocateLots(items,start,remainingText,target) {
+  if (start==="" || remainingText==="" || !Number.isSafeInteger(target) || target<0) return null;
+  const seq=[...items].sort((a,b)=>a.order-b.order);
+  const i=seq.findIndex(r=>String(r.order)===String(start));
+  if (i<0) return null;
+  const remaining=parseCount(String(remainingText));
+  if (!Number.isSafeInteger(remaining) || remaining>seq[i].count)
+    return {error:"현재 LOT 잔량은 0~"+seq[i].count+"본으로 입력해 주세요."};
+  let total=0, stop=null, limit=null;
+  const rows=seq.map((r,j)=>{
+    const prev=seq[j-1];
+    const gap=prev && r.order!==prev.order+1;
+    const available=j===i?remaining:r.count;
+    let take=0;
+    if (j>=i && total<target && !limit) {
+      if (j>i && gap) limit={...r,reason:"장입순서 누락"};
+      else {
+        take=Math.min(available,target-total);
+        total+=take;
+        if (take>0) stop={...r,take,available,left:available-take};
+      }
+    }
+    const state=j<i?"before":j===i?"start":take?"use":"after";
+    return {...r,state,available,take,total,left:available-take};
+  });
+  return {rows,total,stop,limit,short:target-total};
+}

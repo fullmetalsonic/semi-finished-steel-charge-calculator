@@ -6,6 +6,11 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 
 ## 빠른 사용 / Quick start
 
+- **PC 장입 장표 / PC LOT schedule** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.1.19-pc/semi-finished-steel-charge-calculator-v0.1.19-pc.html)
+- 장표는 새로고침하거나 창을 닫으면 지워집니다. 결과는 계획 검토용입니다. / The schedule clears on reload or close. Results are for planning only.
+
+### 기존 계산기 / Standard calculator · v0.1.18
+
 - 웹 / Web: [계산기 열기 / Open calculator](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/)
 - 다운로드 / Downloads: [최신 릴리스 / Latest release](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/latest)에서 단일 HTML, Android APK, Windows EXE를 선택합니다.
 - HTML: 파일 하나를 내려받아 Chrome 또는 Edge에서 더블클릭해 사용합니다. 인터넷 연결은 계산에 필요하지 않습니다. 자세한 내용: [한국어 안내](docs/OFFLINE_GUIDE.md) · [English guide](docs/OFFLINE_GUIDE.en.md)
