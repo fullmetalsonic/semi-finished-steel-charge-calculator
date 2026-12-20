@@ -90,7 +90,7 @@ export function allocateLots(items,start,remainingText,target) {
       else {
         take=Math.min(available,target-total);
         total+=take;
-        if (take>0) stop={...r,take,available,left:available-take};
+        if (take>0) stop={...r,take,available,left:available-take,through:r.count-available+take};
       }
     }
     const state=j<i?"before":j===i?"start":take?"use":"after";

@@ -18,6 +18,7 @@ const {version}=require('../desktop/package.json');
     }
     return boxes;
   });
+  const compact=width>720 && width<=1050 && !!await page.locator('#lot-panel-0').count();
   for(const lang of ['ko','en','zh','hi','id']){
    await page.selectOption('select',lang);
    const snapshots=[await measure()];
@@ -39,16 +40,23 @@ const {version}=require('../desktop/package.json');
     assert.ok(snapshots[0]['footer0'][1]<snapshots[2]['footer0'][1] && snapshots[2]['footer0'][1]<snapshots[5]['footer0'][1]);
    }else{
     const full=snapshots[5];
+    if(compact){
+     assert.ok(snapshots[0].footer0[1]<full.footer0[1]);
+     for(const [key,box] of Object.entries(snapshots[0])){
+      if(/^(\.heading0|\.actions button|\.labels|\.run )/.test(key))assert.deepEqual(box,full[key]);
+     }
+    }
     for(const [i,boxes] of snapshots.entries()){
      for(const [key,box] of Object.entries(boxes)){
-      if(JSON.stringify(box)!==JSON.stringify(full[key]))throw Error(JSON.stringify({width,lang,i,key,box,ref:full[key]}));
+      const ref=compact && (i===0 || i===snapshots.length-1)?snapshots[0]:full;
+      if(JSON.stringify(box)!==JSON.stringify(ref[key]))throw Error(JSON.stringify({width,lang,i,key,box,ref:ref[key]}));
      }
     }
     if(lang==='ko' && width>=1240)assert.ok(full.footer0[1]+full.footer0[3]<=height);
    }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
-  console.log(width,height,dpr,width<=720?'adaptive':'0px drift');
+  console.log(width,height,dpr,width<=720 || compact?'adaptive':'0px drift');
   await page.close();
  }
  }finally{await browser.close()}

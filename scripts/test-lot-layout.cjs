@@ -2,7 +2,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {sample}=require("./lot-fixture.cjs");
 const {pathToFileURL}=require("node:url");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.1.19-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.0-pc.html").href;
 (async()=>{
  const browser=await chromium.launch({channel:"chrome"});
  try{
@@ -89,19 +89,26 @@ const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-st
    await set(1234,"");await compare("large empty",false,large);
    await set(1234,355);await compare("large",true,large);
    assert.ok(await page.locator(".lot-endpoint").isVisible());
-   assert.match(await page.innerText(".lot-summary"),/355본 중 355본까지/);
+   assert.match(await page.innerText(".lot-summary"),/370본 중 370본까지/);
    assert.match(await page.getAttribute(".lot-summary","title"),/연습장표테스트ABC가나다/);
    await page.fill("#pitch","60");
    await paste("invalid");await compare("bad paste",false);
    await paste(sample.replace("\t54\t","\t58\t"));await set(53,3);await compare("gap",true);
    await paste(sample);await set(52,6);await compare("restored",true);
+   let expanded=before;
    for(const n of [1,2]){
      await page.click(".add");await page.fill("#remaining"+n,"5");
      const ref=await measure();
      await set(52,"");await compare("remove summary "+n,false,ref);
      await set(52,6);await compare(n===2?"three":"two",true,ref);
-     if(width>720)for(const k of ["#pitch","#remaining",".needed",".needed strong","footer"])
-       assert.deepEqual(ref[k],before[k],width+" pitch change "+k);
+     if(width>720){
+       for(const k of ["#pitch","#remaining"])assert.deepEqual(ref[k],before[k],width+" pitch change "+k);
+       if(width<=1050 && n===1){
+         assert.ok(ref[".needed"][1]>before[".needed"][1]);
+         expanded=ref;
+       }
+       for(const k of [".needed",".needed strong","footer"])assert.deepEqual(ref[k],expanded[k],width+" pitch change "+k);
+     }
    }
    await page.click(".remove");await page.click(".remove");await compare("back",true);
    await tab(1);await page.getByText("장표 비우기",{exact:true}).click();await compare("removed",false);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeAlarmThreshold } from "../src/domain/calculator.js";
 import { INITIAL_SETTINGS } from "../src/domain/defaultSettings.js";
 import { migrateStoredSettings } from "../src/domain/settingsMigration.js";
@@ -13,6 +13,7 @@ import { AlarmSettings } from "../src/components/AlarmSettings.jsx";
 import { ProductionPlan, clock } from "./ProductionPlan.jsx";
 import { LanguageSelector } from "../src/components/LanguageSelector.jsx";
 import { LotWorkspace, isLotDesktop } from "./LotWorkspace.jsx";
+import { completedPieces } from "./lotProgress.js";
 
 const desktop = isLotDesktop(navigator, window);
 const seconds = () => Math.floor(Date.now()/1000);
@@ -22,11 +23,18 @@ export function App() {
   const [now, setNow] = useState(seconds);
   const [initial] = useState(()=>restorePlan(settings,now));
   const base = settings.timeline ?? initial;
+  // Held stepper callbacks retain their original render. Always advance the
+  // most recent edit, including other edits batched before the next render.
+  const editBase = useRef(base);
   const lang = resolveLanguage(settings.languageMode);
   const t = useMemo(()=>createTranslator(lang),[lang]);
   const threshold = normalizeAlarmThreshold(settings.alarmThreshold);
   const target = { hour:settings.targetHour, minute:settings.targetMinute };
-  const plan = forecast(advance(base,now),now,target);
+  const advanced = advance(base,now);
+  const plan = forecast(advanced,now,target);
+  const [settled,setSettled] = useState(0);
+  const completed = settled + completedPieces(base,advanced);
+  const completedNow = () => settled + completedPieces(base,advance(base,seconds()));
   const { quantity, targetAt } = plan;
   const cycle = getAlarmCycleId(targetAt);
   const eligible = settings.alarmOn && quantity>0 && quantity<=threshold;
@@ -82,8 +90,14 @@ export function App() {
 
   function modify(fn){
     const at=seconds();
+    // Settle elapsed production up to the edit, before fn can change any quantity.
+    const snapshot=advance(editBase.current,at);
+    const done=completedPieces(editBase.current,snapshot);
+    const timeline=fn(snapshot);
+    editBase.current=timeline;
+    setSettled(n=>n+done);
     setNow(at);
-    setSettings(s=>({...s,timeline:fn(advance(s.timeline ?? initial,at))}));
+    setSettings(s=>({...s,timeline}));
   }
   const setTarget=({hour,minute})=>setSettings(s=>({...s,targetHour:hour,targetMinute:minute}));
   const toggleAlarm=()=>{
@@ -93,7 +107,7 @@ export function App() {
   };
   return <div className="app-shell">
     <div inert={active}>
-      <LotWorkspace enabled={desktop} quantity={quantity} header={<>
+      <LotWorkspace enabled={desktop} quantity={quantity} progress={{completed,completedNow,auto:base.auto}} header={<>
         <div className="app-name">
           <h1>{t("appTitle")}</h1>
         </div>

@@ -6,7 +6,10 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 
 ## 빠른 사용 / Quick start
 
-- **PC 장입 장표 / PC LOT schedule** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.1.19-pc/semi-finished-steel-charge-calculator-v0.1.19-pc.html)
+- **PC 장입 장표 / PC LOT schedule · v0.2.0-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.0-pc/semi-finished-steel-charge-calculator-v0.2.0-pc.html)
+- **자동차감 연동은 기본 ON**입니다. 현재 장입순서와 실제 잔량을 입력하면 그때부터 계산기가 완료한 것으로 추정한 본수만 차감합니다. OFF 동안의 생산은 다시 켜도 소급하지 않습니다. 순번이 빠지거나 장표가 끝나면 기준점을 다시 지정하세요.
+- 마지막 위치는 해당 순번의 G열 전체 본수 기준입니다. 예를 들어 전체 40본 중 25본이 남았고 19본이 필요하면 34본까지입니다.
+- **Linked countdown defaults to ON.** Select the current row and enter its remaining count to start. Only modeled completions count. Turning it back on skips the OFF interval. Reset the position after a gap or the end of the sheet. The endpoint counts from the start of the row in column G.
 - 장표는 새로고침하거나 창을 닫으면 지워집니다. 결과는 계획 검토용입니다. / The schedule clears on reload or close. Results are for planning only.
 
 ### 기존 계산기 / Standard calculator · v0.1.18

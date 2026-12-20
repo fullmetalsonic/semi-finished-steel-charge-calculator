@@ -1,13 +1,18 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { parseLots, allocateLots, parseCount } from "./lotSchedule.js";
+import { manualPosition, followLots } from "./lotProgress.js";
 import "./lotWorkspace.css";
 
 const tabs = ["잔량 계산기","장표 입력","장표 보기"];
 const fmt = new Intl.NumberFormat("ko-KR").format;
+function endpoint(stop) {
+  return stop.order+"번 · LOT "+stop.lot+" · 행 전체 "+fmt(stop.count)+"본 중 "+fmt(stop.through)+"본까지";
+}
+
 function describe(result) {
   if (!result || result.error) return "";
   const {stop,short,limit}=result;
-  const end=stop ? stop.order+"번 · LOT "+stop.lot+" · 남은 "+fmt(stop.available)+"본 중 "+fmt(stop.take)+"본까지" : "";
+  const end=stop ? endpoint(stop) : "";
   if (short) {
     const why=limit ? limit.order+"번 앞 "+limit.reason : "장표 끝";
     return (end ? end+" · " : "")+why+" · "+fmt(short)+"본 부족";
@@ -15,10 +20,10 @@ function describe(result) {
   return end || "필요 본수 0본 · 계산할 구간 없음";
 }
 
-function LotSummary({result,summary,onOpen}) {
-  const {stop,limit,short}=result;
-  const warning=short ? (limit?.reason || "장표 끝")+" · "+fmt(short)+"본 부족" : "";
-  const full="참고용 · "+summary;
+function LotSummary({result,summary,halt,onOpen}) {
+  const {stop,limit,short}=result || {};
+  const warning=halt ? halt+(short?" · "+fmt(short)+"본 부족":"")+" · 기준 재설정" : short ? (limit?.reason || "장표 끝")+" · "+fmt(short)+"본 부족" : "";
+  const full="참고용 · "+summary+(halt?" · "+halt:"");
   // Show the complete identifier whenever it fits. Never round or truncate counts.
   const line=useRef(null);
   const [shortId,setShortId]=useState(false);
@@ -33,17 +38,17 @@ function LotSummary({result,summary,onOpen}) {
   },[full]);
   const code=Array.from(stop?.lot || "");
   const compact=code.length>5 ? code.slice(0,2).join("")+"…"+code.slice(-2).join("") : stop?.lot;
-  const text=stop && stop.order+"번 · LOT "+stop.lot+" · 남은 "+fmt(stop.available)+"본 중 "+fmt(stop.take)+"본까지";
-  return <button lang="ko" type="button" className={"lot-summary "+(short?"lot-warning":"")}
+  const text=stop && endpoint(stop);
+  return <button lang="ko" type="button" className={"lot-summary "+(short || halt?"lot-warning":"")}
     aria-label={full+" · 장표 보기"} title={full} onClick={onOpen}>
     {stop && <>
       <span ref={line} aria-hidden="true" className="lot-measure" data-text={text}/>
       <span className={"lot-endpoint"+(shortId?" lot-compact":"")}>{shortId
-        ? <>{stop.order}번 · <bdi>{compact}</bdi> · {fmt(stop.available)}본 중 {fmt(stop.take)}본까지</>
+        ? <>{stop.order}번 · <bdi>{compact}</bdi> · 행 {fmt(stop.count)}본 중 {fmt(stop.through)}본까지</>
         : text}</span>
     </>}
     {warning && <span className="lot-detail">{warning}</span>}
-    {!stop && !short && <span>필요 본수 0본 · 계산할 구간 없음</span>}
+    {!stop && !short && !halt && <span>필요 본수 0본 · 계산할 구간 없음</span>}
   </button>;
 }
 
@@ -57,24 +62,25 @@ export function isLotDesktop(nav,host) {
   return /Windows|Macintosh|Linux|CrOS/i.test(ua) || Boolean(host.desktopBridge);
 }
 
-export function LotWorkspace({enabled,quantity,header,children}) {
+export function LotWorkspace({enabled,quantity,progress,header,children}) {
   if (!enabled) return <>
     <header className="app-header">{header}</header>
     <main className="app-main">{children()}</main>
   </>;
-  return <DesktopLots {...{quantity,header,children}}/>;
+  return <DesktopLots {...{quantity,progress,header,children}}/>;
 }
 
-function LotRemaining({position,value,onChange}) {
+function LotRemaining({position,value,onChange,estimated,onStep}) {
+  const label=estimated?"예상 잔량":"실제 잔량";
   const max=position?.count;
   const n=value==="" ? 0 : parseCount(value);
   const valid=position && Number.isSafeInteger(n) && n<=max;
   function step(delta) {
-    if (valid) onChange(String(Math.max(0,Math.min(max,n+delta))));
+    if (valid) onStep(delta);
   }
   return <div className="lot-remaining">
-    <label htmlFor="lot-remaining">실제 잔량</label>
-    <input id="lot-remaining" aria-label="현재 LOT 실제 잔량" type="text" inputMode="numeric"
+    <label htmlFor="lot-remaining">{label}</label>
+    <input id="lot-remaining" aria-label={"현재 LOT "+label} type="text" inputMode="numeric"
       autoComplete="off" disabled={!position} aria-invalid={Boolean(position && !valid)}
       placeholder={position?"0~"+max+"본":"LOT 선택"} value={value} onChange={e=>onChange(e.target.value)}
       onKeyDown={e=>{
@@ -84,23 +90,58 @@ function LotRemaining({position,value,onChange}) {
       }}/>
     <div className="lot-arrows">
       {[1,-1].map(d=><button key={d} type="button" aria-controls="lot-remaining"
-        aria-label={"실제 잔량 1본 "+(d>0?"증가":"감소")}
+        aria-label={label+" 1본 "+(d>0?"증가":"감소")}
         disabled={!valid || (value!=="" && n===(d>0?max:0))}
         onClick={()=>step(d)}>{d>0?"▲":"▼"}</button>)}
     </div>
   </div>;
 }
 
-function DesktopLots({quantity,header,children}) {
+function DesktopLots({quantity,progress,header,children}) {
   const [tab,setTab]=useState(0);
   const [items,setItems]=useState([]);
-  const [start,setStart]=useState("");
-  const [remaining,setRemaining]=useState("");
+  const [syncOn,setSyncOn]=useState(true);
+  const [cursor,setCursor]=useState(manualPosition);
+  const current=followLots(items,cursor,progress.completed);
+  const {start,remaining,anchor,halt,estimated}=current;
+  const linked=anchor!=null;
+  useLayoutEffect(()=>{
+    if (current!==cursor) setCursor(current);
+  },[current,cursor]);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const input=useRef(null), picker=useRef(null), table=useRef(null);
   const position=useMemo(()=>items.find(r=>String(r.order)===start),[items,start]);
   const result=useMemo(()=>allocateLots(items,start,remaining,quantity),[items,start,remaining,quantity]);
+  function setBaseline(value,enabled,at) {
+    const n=parseCount(value);
+    const active=enabled && position && Number.isSafeInteger(n) && n<=position.count;
+    const next={start,remaining:value,anchor:active?at:null,estimated:Boolean(active),halt:""};
+    setCursor(active ? followLots(items,next,at) : next);
+  }
+  function toggleLink() {
+    setSyncOn(!syncOn);
+    if (halt) return;
+    const at=progress.completedNow();
+    if (syncOn) {
+      setCursor({...followLots(items,current,at),anchor:null});
+    } else {
+      setBaseline(remaining,true,at);
+    }
+  }
+  function correct(value,delta=0) {
+    const at=progress.completedNow();
+    const point=linked ? followLots(items,current,at) : current;
+    if (point.start!==start || (linked && point.halt)) {
+      setCursor(point);
+      return;
+    }
+    if (delta) {
+      const n=point.remaining==="" ? 0 : parseCount(point.remaining);
+      value=String(Math.max(0,Math.min(position.count,n+delta)));
+    }
+    setBaseline(value,syncOn,at);
+  }
   const summary=describe(result);
   const sum=useMemo(()=>items.reduce((n,r)=>n+r.count,0),[items]);
   const missing=useMemo(()=>items.find((r,i)=>i && r.order!==items[i-1].order+1),[items]);
@@ -120,8 +161,7 @@ function DesktopLots({quantity,header,children}) {
     setTab(n);
   }
   function select(order) {
-    setStart(order);
-    setRemaining("");
+    setCursor(manualPosition(order));
     setNotice("");
   }
   function clear() {
@@ -162,7 +202,7 @@ function DesktopLots({quantity,header,children}) {
     </header>
     <main className="app-main">
       <section role="tabpanel" id="lot-panel-0" aria-labelledby="lot-tab-0" hidden={tab!==0}>
-        {children(summary && <LotSummary result={result} summary={summary} onOpen={()=>open(2)}/>)}
+        {children((summary || halt) && <LotSummary result={result} summary={summary} halt={halt} onOpen={()=>open(2)}/>)}
       </section>
       <section role="tabpanel" lang="ko" id="lot-panel-1" aria-labelledby="lot-tab-1" hidden={tab!==1} className="lot-panel lot-input"
         onPaste={e=>{e.preventDefault();load(e.clipboardData.getData("text/plain"));}}>
@@ -192,13 +232,18 @@ function DesktopLots({quantity,header,children}) {
           <button type="button" onClick={()=>open(1)}>장표 입력으로 이동</button>
         </> : <>
           {notice && <p role="status" className="lot-warning">{notice}</p>}
-          {missing && missing.order!==result?.limit?.order && <p className="lot-warning">{missing.order}번 앞에 장입순서가 빠져 있습니다. 누락 구간을 넘어 계산하지 않습니다.</p>}
+          {missing && !halt && missing.order!==result?.limit?.order && <p className="lot-warning">{missing.order}번 앞에 장입순서가 빠져 있습니다. 누락 구간을 넘어 계산하지 않습니다.</p>}
           <div className="lot-controls">
-            <label>현재 LOT<select aria-label="현재 장입순서 · LOT" ref={picker} autoComplete="off" value={start} onChange={e=>select(e.target.value)}>
+            <label>현재 LOT<select aria-label="현재 장입순서 · LOT" title={position && position.order+"번 · "+position.lot} ref={picker} autoComplete="off" value={start} onChange={e=>select(e.target.value)}>
               <option value="">시작 줄 선택</option>
-              {items.map(r=><option key={r.order} value={r.order}>{r.order}번 · {r.lot} · {r.spec}</option>)}
+              {items.map(r=><option key={r.order} value={r.order}>{r.order}번 · {r.lot}</option>)}
             </select></label>
-            <LotRemaining position={position} value={remaining} onChange={setRemaining}/>
+            <button type="button" className="lot-link" role="switch" aria-checked={syncOn}
+              aria-label="자동차감 연동" onClick={toggleLink}
+              title={syncOn?"현재 위치와 잔량을 유지하고 연동을 끕니다":"현재 LOT와 실제 잔량을 기준으로 계산기 완료 본수를 차감합니다"}>
+              자동차감 연동 <span>{syncOn?"ON":"OFF"}</span>
+            </button>
+            <LotRemaining position={position} value={remaining} estimated={estimated} onChange={correct} onStep={d=>correct(null,d)}/>
             <div className="lot-required">필요 본수<strong>{quantity==null?"—":fmt(quantity)+"본"}</strong></div>
             <div className="lot-actions lot-jumps">
               <button type="button" disabled={!start} onClick={()=>jump(start)}>시작 줄</button>
@@ -207,9 +252,12 @@ function DesktopLots({quantity,header,children}) {
             </div>
           </div>
           {result?.error && <p role="alert" className="lot-warning">{result.error}</p>}
-          {!result && !notice && <p className="lot-note">{quantity==null?"잔량 계산기에서 필요 본수를 확인하세요.":position?"현재 줄에 실제로 남은 본수를 입력하세요.":"현재 장입순서와 LOT를 선택하세요."}</p>}
-          {ready && <div role="status" className={"lot-outcome "+(result.short?"lot-warning":"")}>
-            <strong>{summary}</strong><span>계산 합계 {fmt(result.total)}본{result.stop?" · 마지막 줄 잔여 "+fmt(result.stop.left)+"본":""}</span>
+          {!result && !notice && !halt && <p className="lot-note">{quantity==null?"잔량 계산기에서 필요 본수를 확인하세요.":position?"현재 줄에 실제로 남은 본수를 입력하세요.":"현재 장입순서와 LOT를 선택하세요."}</p>}
+          {halt && !ready && <p role="status" className="lot-warning">{halt} · 현재 LOT와 실제 잔량을 다시 지정하세요.</p>}
+          {ready && <div role="status" className={"lot-outcome "+(result.short || halt?"lot-warning":"")}>
+            {halt ? <><strong>{halt}{result.short?" · "+fmt(result.short)+"본 부족":""}</strong>
+              <span>현재 LOT와 실제 잔량을 다시 지정하세요.</span></> :
+              <><strong>{summary}</strong><span>계산 합계 {fmt(result.total)}본{result.stop?" · 마지막 줄 잔여 "+fmt(result.stop.left)+"본":""}</span></>}
           </div>}
           <div className="lot-table" ref={table}>
             <table aria-label="장입순서별 계산 내역">
@@ -229,7 +277,8 @@ function DesktopLots({quantity,header,children}) {
           </div>
           <div className="lot-foot lot-note">
             <b>{fmt(items.length)}행 · G열 합계 {fmt(sum)}본</b>
-            <span>현재 LOT 잔량은 직접 갱신 · 이후는 G열 본수</span>
+            <span>{halt ? "기준점 재설정 필요" : linked ? (progress.auto?"예상 잔량 · 계산기 완료 본수만 차감":"계산기 일시정지 · 연동 대기") :
+              syncOn?"연동 대기 · 실제 잔량 입력 후 시작":estimated?"예상 잔량 고정 · 실제 잔량 확인":"현재 LOT는 실제 잔량 · 이후는 G열 본수"}</span>
             <span>계획 검토용 · 실제 장입 지시로 사용 금지</span>
           </div>
         </>}

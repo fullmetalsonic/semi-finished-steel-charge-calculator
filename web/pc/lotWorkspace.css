@@ -1,9 +1,24 @@
 .app-header.lot-header {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 .lot-header .app-clock {grid-column:3;grid-row:1;justify-self:end}
 .lot-tabs {display:flex;grid-column:2;grid-row:1;align-self:stretch}
-.lot-tabs button {flex:1 0 auto;min-height:44px;border:0;background:none;padding:0 clamp(12px,1.6vw,28px);color:#526176;font-size:16px;font-weight:650;box-shadow:inset 0 -3px transparent}
-.lot-tabs button[aria-selected=true] {color:#174eaa;box-shadow:inset 0 -3px var(--blue);background:var(--blue-soft)}
-.lot-tabs button:hover,.lot-panel button:enabled:hover {background:#edf4ff}
+.lot-tabs button {
+  flex:1 0 auto;position:relative;min-height:44px;border:0;border-radius:10px 10px 0 0;
+  padding:0 clamp(12px,1.6vw,28px);font-size:16px;font-weight:650;
+  color:#344963;background:#edf2f9;box-shadow:inset 0 0 0 1px #cbd7e7
+}
+.lot-tabs button:hover,.lot-panel button:enabled:hover {background:#dfeafb}
+.lot-tabs button[aria-selected=true] {
+  color:white;background:#174ea6;z-index:1;box-shadow:0 2px 0 #174ea6,0 3px 6px #16376420
+}
+.lot-tabs button[aria-selected=true]:hover {background:#123f88}
+.lot-tabs button[aria-selected=true]::after {
+  content:"";position:absolute;top:0;right:7%;width:8px;height:11px;
+  background:#ffdc88;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)
+}
+.lot-tabs button[aria-selected=true]:focus-visible {outline:2px solid white;outline-offset:-4px}
+#lot-panel-0 .calculator-grid,.lot-panel {border-radius:10px}
+.lot-input h2,#lot-panel-0 .production .heading h2 {color:#174ea6}
+.lot-input .lot-actions button,.lot-jumps button {min-height:38px}
 .lot-panel {background:white;border:1px solid var(--line);padding:clamp(16px,2vw,30px);font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
 .lot-panel h2 {font-size:clamp(20px,1.65vw,26px);margin:0}
 .lot-panel p {margin:10px 0;line-height:1.5}
@@ -35,7 +50,7 @@
 .lot-table thead th {position:sticky;top:0;background:#eaf0f8;color:#394e69;font-size:14px}
 .lot-table :is(th,td):nth-child(-n+3) {text-align:left}
 .lot-table thead th:nth-child(2),.lot-table thead th:nth-child(3) {width:21%}
-.lot-table small {display:inline-block;padding-left:6px;font-weight:700}
+.lot-table small {display:inline-block;vertical-align:middle;line-height:16px;padding-left:6px;font-weight:700}
 .lot-start {color:#174eaa;background:var(--blue-soft);font-weight:700}
 .lot-end {color:#0b6047;background:#e1f6ec;font-weight:700}
 .lot-before {color:#66758a;background:#f7f8fa}
@@ -52,6 +67,7 @@
   .lot-tabs {display:grid;grid-template-columns:repeat(3,1fr)}
   .lot-header .app-name {gap:4px}
   .lot-tabs button {font-size:14px;padding:0 4px}
+  .lot-tabs button[aria-selected=true]::after {right:6px;width:6px;height:9px}
   .lot-panel {padding:12px}
   .lot-steps {grid-template-columns:1fr;margin:16px 0}
   .lot-controls strong {font-size:23px}
@@ -99,7 +115,7 @@
 .lot-view > :not(.lot-table) {flex:none}
 .lot-view .lot-table {flex:1 1 0;min-height:100px}
 .lot-view p,.lot-view p.lot-warning,.lot-view .lot-outcome {margin:0;padding:5px 10px}
-.lot-controls {display:grid;grid-template-columns:minmax(0,1fr) 222px auto auto;gap:16px;align-items:center;font-size:15px;font-weight:650}
+.lot-controls {display:grid;grid-template-columns:minmax(0,1fr) auto 210px auto auto;gap:16px;align-items:center;font-size:15px;font-weight:650}
 .lot-controls label,.lot-required {display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
 .lot-remaining {display:grid;grid-template-columns:auto minmax(0,1fr) 36px;align-items:center}
 .lot-remaining label {margin-right:8px}
@@ -113,20 +129,38 @@
 .lot-arrows button + button {border-top:0;border-radius:0 0 6px 0}
 .lot-arrows button:disabled {color:#909db0}
 .lot-jumps {gap:6px}
-.lot-jumps button {min-height:36px;padding:4px 10px}
+.lot-jumps button {min-height:38px;padding:4px 10px}
 .lot-foot {display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-size:13px;line-height:18px}
 .lot-table thead th {z-index:1}
-@media(max-width:1100px) {
-  .lot-controls {gap:10px;grid-template-columns:minmax(0,1fr) 206px auto auto;font-size:14px}
+.lot-controls .lot-link {
+  display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+  border:0;background:none;color:var(--ink);min-height:36px;padding:0 3px
+}
+.lot-link span {
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  background:#536278;color:white;font-size:12px;border-radius:20px;padding:4px 8px 4px 4px
+}
+.lot-link span::before {content:"";width:18px;height:18px;border-radius:50%;background:white}
+.lot-link[aria-checked=true] span {flex-direction:row-reverse;background:#087353;padding:4px 4px 4px 8px}
+.lot-link:disabled span {background:#718096}
+.lot-controls .lot-link span {width:60px}
+@media(max-width:1150px) {
+  .lot-controls {gap:8px;grid-template-columns:minmax(0,1fr) auto 177px auto auto;font-size:14px}
+  .lot-controls .lot-link {font-size:13px;gap:5px;padding:0}
   .lot-jumps button {padding-inline:7px}
 }
-@media(max-width:920px) {
+@media(max-width:980px) {
   .lot-controls {grid-template-columns:minmax(0,1fr) auto}
-  .lot-controls > label:first-child {grid-column:1/-1}
+  .lot-controls > label:first-child {grid-column:1}
+  .lot-link {justify-self:end}
   .lot-remaining {max-width:222px}
   .lot-jumps {grid-column:1/-1}
   .lot-view:not([hidden]) {padding:6px}
   .lot-foot {font-size:12px}
+}
+@media(max-width:560px) {
+  .lot-controls > label:first-child {grid-column:1/-1}
+  .lot-controls .lot-link {grid-column:1/-1;justify-self:start;min-height:28px}
 }
 @media(max-width:420px) {
   .lot-controls {gap:4px;font-size:13px}
@@ -136,4 +170,29 @@
   .lot-remaining input {font-size:14px;padding-inline:4px}
   .lot-jumps button {font-size:13px;padding-inline:5px}
   .lot-table th,.lot-table td {line-height:18px}
+}
+
+/* Single-column PC: collapse unused tracks only for a one-run plan. */
+@media(max-width:1050px) {
+  #lot-panel-0 .calculator-grid:not(:has(.change)) {
+    .runs {grid-template-rows:auto var(--run-height)}
+    .summary {padding-top:8px;margin-top:8px}
+    .production {padding-bottom:10px}
+    .result {padding-top:8px;--spacing:8px;row-gap:0}
+    .result .heading {min-height:36px;padding-bottom:4px;margin-bottom:8px}
+    .time-picker {display:flex;align-items:center;gap:14px;margin-bottom:8px}
+    .time-picker__label {white-space:nowrap}
+    .time-picker__trigger {min-height:48px;flex:1}
+    .needed {padding-top:6px}
+  }
+}
+@media(max-width:720px) {
+  #lot-panel-0 .calculator-grid:not(:has(.change)) {
+    .result {row-gap:6px}
+    .result .heading,.time-picker {margin-bottom:0}
+    .needed strong {font-size:60px}
+  }
+}
+@media(max-width:470px) {
+  #lot-panel-0 .calculator-grid:not(:has(.change)) .time-picker {display:grid;gap:4px}
 }

@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {advance,run} from "../src/domain/timeline.js";
+import {allocateLots} from "../pc/lotSchedule.js";
+import {completedPieces,manualPosition,followLots} from "../pc/lotProgress.js";
+
+const rows=[5,3,0,8,4].map((count,i)=>({count,order:i+10,lot:i<2?"SPLIT":"DEMO"+i,spec:String(i)}));
+const on=(remaining,anchor=0)=>({...manualPosition("10"),remaining:String(remaining),anchor,estimated:true});
+const plan={at:0,auto:true,rows:[run(10,2,1),run(20,2,0,1),run(5,3)]};
+test("only completed model pieces count, including partial pitches and both delays",()=>{
+  for (const [t,n] of [[0,0],[9,0],[10,1],[20,2],[79,2],[100,2],[140,2],[159,2],[160,3],[180,4],[184,4],[185,5],[999,7]]) {
+    assert.equal(completedPieces(plan,advance(plan,t)),n,"t="+t);
+  }
+  const pause={...advance(plan,15),auto:false};
+  assert.equal(completedPieces(pause,advance(pause,500)),0);
+  const resume={...advance(pause,500),auto:true};
+  assert.equal(completedPieces(resume,advance(resume,504)),0);
+  assert.equal(completedPieces(resume,advance(resume,505)),1);
+});
+test("manual edits are outside the advance interval",()=>{
+  const edited={...advance(plan,15),rows:[run(12,45)]};
+  assert.equal(completedPieces(edited,advance(edited,26)),0);
+  assert.equal(completedPieces(edited,advance(edited,27)),1);
+  const blank={at:0,auto:true,rows:[run(11,""),run(10,20)]};
+  assert.equal(completedPieces(blank,advance(blank,900)),0);
+});
+test("off and corrections preserve their anchors; repeated model counts are idempotent",()=>{
+  const off={...on(3),anchor:null};
+  assert.equal(followLots(rows,off,40),off);
+  const revised=followLots(rows,on(4,40),41);
+  assert.equal(revised.remaining,"3");
+  assert.equal(followLots(rows,revised,41),revised);
+  assert.equal(followLots(rows,revised,42).remaining,"2");
+});
+test("exact rollover, zero rows, same LOT, different grades and multi-row catch-up",()=>{
+  for(const [n,start,left] of [[0,"10","2"],[2,"11","3"],[5,"13","8"],[11,"13","2"],[13,"14","4"]]){
+    const result=followLots(rows,on(2),n);
+    assert.deepEqual([result.start,result.remaining],[start,left]);
+  }
+  assert.equal(followLots(rows,on(0),0).start,"11");
+});
+test("sequence gap and end stop exactly at zero, never carry a debt",()=>{
+  for(const [sheet,reason] of [[rows.slice(0,1),/장표 끝/],[rows.filter(r=>r.order!==11),/11번 누락/]]){
+    for(const n of [2,900]){
+      const end=followLots(sheet,on(2),n);
+      assert.deepEqual([end.start,end.remaining,end.anchor],["10","0",null]);
+      assert.match(end.halt,reason);
+      assert.equal(followLots(sheet,end,999),end);
+    }
+  }
+});
+test("absolute endpoint is stable within a row including after rollover",()=>{
+  for(const [start,remaining,target] of [[10,3,5],[10,1,3],[11,3,2],[11,2,1]]){
+    const {stop}=allocateLots(rows,start,remaining,target);
+    assert.deepEqual([stop.order,stop.count,stop.through],[11,3,2]);
+  }
+});
