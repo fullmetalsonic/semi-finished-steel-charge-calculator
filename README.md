@@ -6,7 +6,9 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 
 ## 빠른 사용 / Quick start
 
-- **PC 장입 장표 / PC LOT schedule · v0.2.2-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.2-pc/semi-finished-steel-charge-calculator-v0.2.2-pc.html)
+- **PC 장입 장표 / PC LOT schedule · v0.2.3-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.3-pc/semi-finished-steel-charge-calculator-v0.2.3-pc.html)
+- 장표 보기의 **마지막 추출 시각**은 해당 행에서 추출할 마지막 소재의 예상 시각입니다. 50본 중 19본을 추출할 계획이면 19번째 본의 시각을 표시합니다.
+- **Last extraction time** shows when the last planned piece in each row is expected to leave the furnace. If 19 of 50 pieces are scheduled, the time refers to piece 19.
 - **자동차감 연동은 기본 ON**입니다. 현재 장입순서와 실제 잔량을 입력하면 그때부터 계산기가 완료한 것으로 추정한 본수만 차감합니다. OFF 동안의 생산은 다시 켜도 소급하지 않습니다. 순번이 빠지거나 장표가 끝나면 기준점을 다시 지정하세요.
 - 마지막 위치는 해당 순번의 G열 전체 본수 기준입니다. 예를 들어 전체 40본 중 25본이 남았고 19본이 필요하면 34본까지입니다.
 - **Linked countdown defaults to ON.** Select the current row and enter its remaining count to start. Only modeled completions count. Turning it back on skips the OFF interval. Reset the position after a gap or the end of the sheet. The endpoint counts from the start of the row in column G.
@@ -15,7 +17,7 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 ### 기존 계산기 / Standard calculator · v0.1.18
 
 - 웹 / Web: [계산기 열기 / Open calculator](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/)
-- 다운로드 / Downloads: [최신 릴리스 / Latest release](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/latest)에서 단일 HTML, Android APK, Windows EXE를 선택합니다.
+- 다운로드 / Downloads: [기존 계산기 / Standard release v0.1.18](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/tag/v0.1.18)에서 단일 HTML, Android APK, Windows EXE를 선택합니다.
 - HTML: 파일 하나를 내려받아 Chrome 또는 Edge에서 더블클릭해 사용합니다. 인터넷 연결은 계산에 필요하지 않습니다. 자세한 내용: [한국어 안내](docs/OFFLINE_GUIDE.md) · [English guide](docs/OFFLINE_GUIDE.en.md)
 - PC 바로가기 아이콘: [Windows용 ICO 파일](assets/icons/steel-charge-calculator.ico)을 내려받아 HTML 실행 바로가기에 적용할 수 있습니다. HTML 파일 자체의 탐색기 아이콘은 브라우저 연결 아이콘으로 유지됩니다.
 
