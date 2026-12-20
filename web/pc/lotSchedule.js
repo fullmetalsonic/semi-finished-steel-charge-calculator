@@ -21,7 +21,10 @@ function tsv(raw){
 export const parseCount = s => /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(s) ? Number(s.replace(/,/g,"")) : NaN;
 const fields = ["lot번호","규격약호","본수","장입순서"];
 function header(row) {
-  const names = row.map(v=>norm(v).toLowerCase());
+  const names = row.map(v=>{
+    const name=norm(v).toLowerCase();
+    return name==="주문칫수" ? "주문치수" : name;
+  });
   const indices = fields.map(name=>names.indexOf(name));
   if (indices.includes(-1)) return null;
   if (fields.some((name,i)=>names.lastIndexOf(name)!==indices[i]))

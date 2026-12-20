@@ -43,11 +43,18 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
    const outcome=await p.innerText(".lot-outcome");
    assert.equal(await p.locator("tbody tr:first-child td:nth-child(2)").innerText(),"—");
    assert.equal(await p.innerText("tbody tr:first-child td:nth-child(5)"),"—");
-   await p.click("#lot-tab-1");await paste(withTemperature);await set(1);
+   const original=withTemperature.replace('"주문 \n치수"','"주문\n칫수"');
+   const restored=withTemperature.replace('"주문 \n치수"',"주문 치수");
+   for(const [data,size] of [[withTemperature,"Ø 35.0"],[restored,"Ø 35.0"],[original.replace("생산치수","주문치수"),"—"],[original,"Ø 35.0"]]){
+     await p.click("#lot-tab-1");await paste(data);await set(1);
+     assert.deepEqual(await p.locator("tbody tr:first-child > *").allTextContents(),
+       ["1시작",size,"DEMO-001","TEST-A","1,210.0 ℃","1","1","1","0"]);
+     assert.equal(await p.innerText(".lot-outcome"),outcome);
+   }
    assert.equal(await p.innerText("tbody tr:nth-child(2) td:nth-child(2)"),"—");
    assert.equal(await p.innerText(".lot-outcome"),outcome);
    assert.deepEqual(await p.locator("thead th").allTextContents(),["순서","주문치수","LOT","규격","추출온도","본수","장입","누계","남음"]);
-   assert.deepEqual(await p.locator("tbody tr:first-child > *").allTextContents(),["1시작","Ø 35.0","DEMO-001","TEST-A","1,210.0 ℃","1","1","1","0"]);
+   assert.equal(await p.innerText("tbody tr:nth-child(3) td:nth-child(2)"),"22.5");
    assert.deepEqual((await p.locator("tbody td:nth-child(5)").allTextContents()).slice(1,4),["—","—","1190"]);
    const shown=await measure();
    assert.equal(shown.visible,before.visible);assert.equal(shown.first,before.first);

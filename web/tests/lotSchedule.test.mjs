@@ -100,6 +100,18 @@ test("주문치수만 표시하고 생산치수나 인접 열을 대신 읽지 �
     assert.equal(r.size,value);
     assert.equal(r.count,45);
   }
+  for (const name of ["주문 치수","주문칫수",'"주문\n칫수"','"주문\r\n 칫수"']) {
+    assert.equal(read(name,"Ø 35.0").size,"Ø 35.0");
+  }
   for (const name of ["치수","생산치수","생산 사이즈","주문사이즈",""]) assert.equal(read(name,"45").size,undefined);
   for (const value of ["","#REF!","=5+5","<img>","1".repeat(25)]) assert.equal(read("주문치수",value).size,undefined);
+});
+
+test("두 주문치수 표기가 섞이거나 같은 열이 중복되면 선택하지 않는다",()=>{
+  for(const [b,e] of [['"주문\n칫수"',"주문 치수"],["주문치수","주문칫수"],["주문칫수","주문 칫수"],["주문치수","주문 치수"]]){
+    const rows=parseLots(data.replace("주문치수",b).replace("C성분",e));
+    assert.ok(rows.every(r=>r.size===undefined));
+    assert.deepEqual(rows.map(r=>r.count),[50,15,18,9]);
+    assert.equal(allocateLots(rows,2,"4",11).stop.take,7);
+  }
 });
