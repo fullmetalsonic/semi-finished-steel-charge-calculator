@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { parseLots, allocateLots, parseCount, extractionAt } from "./lotSchedule.js";
 import { clock } from "./ProductionPlan.jsx";
-import { manualPosition, followLots } from "./lotProgress.js";
+import { manualPosition, followLots, visibleLots, rowId, remapPosition } from "./lotProgress.js";
 import "./lotWorkspace.css";
 
 const tabs = ["잔량 계산기","장표 입력","장표 보기"];
@@ -109,7 +109,10 @@ function LotRemaining({position,value,onChange,estimated,onStep}) {
 function DesktopLots({plan,now,progress,header,children}) {
   const {quantity}=plan;
   const [tab,setTab]=useState(0);
-  const [items,setItems]=useState([]);
+  const [source,setSource]=useState([]);
+  const [history,setHistory]=useState([]);
+  const [selected,setSelected]=useState(new Set());
+  const items=useMemo(()=>visibleLots(source,history),[source,history]);
   const [syncOn,setSyncOn]=useState(true);
   const [cursor,setCursor]=useState(manualPosition);
   const current=followLots(items,cursor,progress.completed);
@@ -122,6 +125,28 @@ function DesktopLots({plan,now,progress,header,children}) {
   const [notice,setNotice]=useState("");
   const input=useRef(null), picker=useRef(null), table=useRef(null);
   const position=useMemo(()=>items.find(r=>String(r.order)===start),[items,start]);
+  const prior=position?items.indexOf(position):0;
+  const allSelected=prior>0 && selected.size===prior;
+  function changeSelection(id,checked) {
+    const next=new Set(selected);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setSelected(next);
+  }
+  const revealCurrent=useRef(false);
+  useLayoutEffect(()=>{
+    if (!revealCurrent.current) return;
+    revealCurrent.current=false;
+    table.current?.querySelector(".lot-start")?.scrollIntoView({block:"nearest",behavior:"instant"});
+  },[items]);
+  function editHistory(undo) {
+    const point=followLots(items,current,progress.completedNow());
+    const next=undo?history.slice(0,-1):[...history,[...selected]];
+    setCursor(remapPosition(items,visibleLots(source,next),point));
+    revealCurrent.current=true;
+    setHistory(next);
+    setSelected(new Set());
+  }
   const result=useMemo(()=>allocateLots(items,start,remaining,quantity),[items,start,remaining,quantity]);
   function setBaseline(value,enabled,at) {
     const n=parseCount(value);
@@ -171,11 +196,13 @@ function DesktopLots({plan,now,progress,header,children}) {
     setTab(n);
   }
   function select(order) {
+    setSelected(new Set());
     setCursor(manualPosition(order));
     setNotice("");
   }
   function clear() {
-    setItems([]);
+    setSource([]);
+    setHistory([]);
     select("");
     setError("");
     input.current.value="";
@@ -184,7 +211,7 @@ function DesktopLots({plan,now,progress,header,children}) {
     clear();
     if (items.length) setNotice("이전 장표와 기준점을 지웠습니다. 시작 줄과 로내 잔량을 다시 입력하세요.");
     try {
-      setItems(parseLots(value));
+      setSource(parseLots(value));
       open(2);
     } catch (e) {
       setError(e.message);
@@ -244,9 +271,9 @@ function DesktopLots({plan,now,progress,header,children}) {
           {notice && <p role="status" className="lot-warning">{notice}</p>}
           {missing && !halt && missing.order!==result?.limit?.order && <p className="lot-warning">{missing.order}번 앞에 장입순서가 빠져 있습니다. 누락 구간을 넘어 계산하지 않습니다.</p>}
           <div className="lot-controls">
-            <label>현재 LOT<select aria-label="현재 장입순서 · LOT" title={position && position.order+"번 · "+position.lot} ref={picker} autoComplete="off" value={start} onChange={e=>select(e.target.value)}>
+            <label><span>현재 LOT</span><select aria-label="현재 장입순서 · LOT" title={position && position.order+"번 · "+position.lot} ref={picker} autoComplete="off" value={start} onChange={e=>select(e.target.value)}>
               <option value="">시작 줄 선택</option>
-              {items.map(r=><option key={r.order} value={r.order}>{r.order}번 · {r.lot}</option>)}
+              {items.map(r=><option key={rowId(r)} value={r.order}>{r.order}번 · {r.lot}</option>)}
             </select></label>
             <button type="button" className="lot-link" role="switch" aria-checked={syncOn}
               aria-label="자동차감 연동" onClick={toggleLink}
@@ -259,6 +286,10 @@ function DesktopLots({plan,now,progress,header,children}) {
               <button type="button" disabled={!start} onClick={()=>jump(start)}>시작 줄</button>
               <button type="button" disabled={!result?.stop} onClick={()=>jump(result.stop.order)}>마지막 줄</button>
               <button type="button" onClick={()=>open(1)}>장표 바꾸기</button>
+              <button type="button" className="lot-delete" disabled={!selected.size} onClick={()=>editHistory(false)}
+                title="선택한 이전 행을 지우고 1번부터 다시 매깁니다">선택 삭제{selected.size?" ("+selected.size+")":""}</button>
+              <button type="button" className="lot-undo" disabled={!history.length} onClick={()=>editHistory(true)}
+                aria-label="삭제 취소" title="마지막으로 삭제한 행 복구">↶<span> 삭제 취소</span></button>
             </div>
           </div>
           {result?.error && <p role="alert" className="lot-warning">{result.error}</p>}
@@ -271,13 +302,23 @@ function DesktopLots({plan,now,progress,header,children}) {
           </div>}
           <div className="lot-table" ref={table}>
             <table aria-label="장입순서별 추출 계획">
-              <thead><tr>{["순서","주문치수","LOT","규격","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
+              <thead><tr>
+                <th scope="col" className="lot-pick">
+                  <input type="checkbox" aria-label="현재 LOT 이전 전체 선택" title="현재 LOT 이전 전체 선택"
+                    disabled={!prior} checked={allSelected} ref={el=>{if(el) el.indeterminate=selected.size>0 && !allSelected;}}
+                    onChange={e=>setSelected(new Set(e.target.checked?items.slice(0,prior).map(rowId):[]))}/>
+                </th>
+                {["순서","주문치수","LOT","규격","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
               <tbody>{(result?.rows??items).map((r,i)=>{
                 const first=String(r.order)===start, last=r.order===result?.stop?.order;
                 const used=ready && (first || r.take>0);
                 const changed=i>0 && r.spec!==items[i-1].spec;
                 const boundary=result?.limit?.order===r.order;
-                return <tr key={r.order} data-order={r.order} className={boundary?"lot-limit":last?"lot-end":first?"lot-start":r.state==="before"?"lot-before":""}>
+                return <tr key={rowId(r)} data-order={r.order} className={boundary?"lot-limit":last?"lot-end":first?"lot-start":r.state==="before"?"lot-before":""}>
+                  <td className="lot-pick">
+                    <input type="checkbox" aria-label={r.order+"번 삭제 선택"} disabled={i>=prior}
+                      checked={selected.has(rowId(r))} onChange={e=>changeSelection(rowId(r),e.target.checked)}/>
+                  </td>
                   <td>{r.order}{first&&<small>시작</small>}{last&&<small>{result.short?"마지막":"끝"}</small>}{boundary&&<small>중단</small>}</td>
                   <td>{r.size??"—"}</td><th scope="row">{r.lot}</th><td>{r.spec}{changed&&<small>변경</small>}</td>
                   <td>{r.temperature??"—"}</td>

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {advance,run,forecast} from "../src/domain/timeline.js";
 import {allocateLots,extractionAt} from "../pc/lotSchedule.js";
-import {completedPieces,manualPosition,followLots} from "../pc/lotProgress.js";
+import {completedPieces,manualPosition,followLots,visibleLots,remapPosition,rowId} from "../pc/lotProgress.js";
 
 const rows=[5,3,0,8,4].map((count,i)=>({count,order:i+10,lot:i<2?"SPLIT":"DEMO"+i,spec:String(i)}));
 const on=(remaining,anchor=0)=>({...manualPosition("10"),remaining:String(remaining),anchor,estimated:true});
@@ -82,4 +82,34 @@ test("목표 전 일부만 추출, 미입력 차수, 0본과 잘못된 피치",(
   assert.equal(extractionAt(blank,at,7),at+280);
   assert.equal(extractionAt(f([run("",12)]),at,1),null);
   assert.equal(extractionAt(f([run(40,0,1),run(15,5,0,1)]),at,1),at+135);
+});
+
+test("삭제한 행만 정리하고, 같은 LOT의 현재 줄과 기준 시점은 유지",()=>{
+  const next=visibleLots(rows,[[10]]);
+  const cursor=followLots(rows,on(1),2);
+  assert.deepEqual(remapPosition(rows,next,cursor),{...cursor,start:"1"});
+  const later=followLots(next,remapPosition(rows,next,cursor),5);
+  assert.deepEqual([later.start,later.remaining,later.anchor],["3","7",5]);
+  const restored=remapPosition(next,rows,later);
+  assert.deepEqual(restored,{...later,start:"13"});
+  assert.equal(followLots(rows,restored,6).remaining,"6");
+  assert.throws(()=>remapPosition(rows,next,on(1)),/현재 LOT/);
+  assert.deepEqual(visibleLots(rows,[]),rows);
+});
+
+test("비연속 선택, 여러 번 삭제와 복구, 실제 누락 및 중단 사유 보존",()=>{
+  const original=[10,11,12,13,14,16].map(order=>({order,count:3}));
+  const partial=visibleLots(original,[[10,12]]);
+  assert.deepEqual(partial.map(r=>r.order),[1,2,3,5]);
+  const trimmed=visibleLots(original,[[10,12],[11,13]]);
+  assert.deepEqual(trimmed.map(rowId),[14,16]);
+  assert.deepEqual(trimmed.map(r=>r.order),[1,3]);
+  const stopped=followLots(original,{...on(1),start:"14"},2);
+  const point=remapPosition(original,trimmed,stopped);
+  assert.match(point.halt,/2번 누락/);
+  assert.equal(point.anchor,null);
+  assert.equal(followLots(trimmed,point,100),point);
+  assert.match(remapPosition(trimmed,partial,point).halt,/4번 누락/);
+  assert.equal(allocateLots(trimmed,"1","2",5).short,3);
+  assert.deepEqual(original.map(r=>r.order),[10,11,12,13,14,16]);
 });

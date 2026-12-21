@@ -18,7 +18,7 @@ const server=createServer((req,res)=>{
 server.listen(0,"127.0.0.1",async()=>{
   const env={...process.env,CALC_URL:"http://127.0.0.1:"+server.address().port+"/"};
   try{
-    for(const name of process.argv.includes("--table-only") ? ["lot-table"] : process.argv.includes("--link-only") ? ["lot-link"] : ["pc-tabs","lot-link","lot-table","lot-workflow","lot-layout","pc-boundary","countdown","layout","production-inputs"]){
+    for(const name of process.argv.includes("--table-only") ? ["lot-table"] : process.argv.includes("--link-only") ? ["lot-link"] : ["pc-tabs","lot-delete","lot-link","lot-table","lot-workflow","lot-layout","pc-boundary","countdown","layout","production-inputs"]){
       console.log("PC site",name);
       const code=await new Promise((resolve,reject)=>spawn(process.execPath,["scripts/test-"+name+".cjs"],{env,stdio:"inherit",windowsHide:true})
         .on("error",reject).on("exit",resolve));
