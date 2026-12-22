@@ -43,7 +43,7 @@ const refs=before?{}:fs.existsSync(baseline)?JSON.parse(fs.readFileSync(baseline
      const data=new DataTransfer();data.setData("text/plain",text);
      area.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data,bubbles:true,cancelable:true}));
    },sample);
-   await p.selectOption(".lot-controls select","52");await p.fill("#lot-remaining","6");
+   await p.selectOption(".lot-controls select","52");await p.fill("#lot-remaining","6");await p.press("#lot-remaining","Enter");
    await shot("table");await check(2);
    await p.click("#lot-tab-0");await shot("calc");
    const info=await check(0);

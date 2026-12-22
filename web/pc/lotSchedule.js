@@ -19,12 +19,13 @@ function tsv(raw){
  row.push(s);rows.push(row);return rows;
 }
 export const parseCount = s => /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(s) ? Number(s.replace(/,/g,"")) : NaN;
-const fields = ["lot번호","규격약호","본수","장입순서"];
 function header(row) {
   const names = row.map(v=>{
     const name=norm(v).toLowerCase();
     return name==="주문칫수" ? "주문치수" : name;
   });
+  // Prefer the original Excel column when both labels appear in a full sheet.
+  const fields=["lot번호",names.includes("규격약호")?"규격약호":"재질","본수","장입순서"];
   const indices = fields.map(name=>names.indexOf(name));
   if (indices.includes(-1)) return null;
   if (fields.some((name,i)=>names.lastIndexOf(name)!==indices[i]))
@@ -35,6 +36,37 @@ function header(row) {
   const unique=name=>names.indexOf(name)===names.lastIndexOf(name) ? names.indexOf(name) : -1;
   return {indices,temperature:unique("추출온도"),size:unique("주문치수")};
 }
+const invalidId=s=>!s || /[\u0000-\u001f\u202a-\u202e\u2066-\u2069]|^#(N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!)$/i.test(s);
+function setDisplayFields(item,size,temperature) {
+  if (size && size.length<=24 &&
+      /^(?:[ØøΦφ⌀] *)?\d+(?:[.,]\d+)?(?: *[xX×*] *\d+(?:[.,]\d+)?){0,2}(?: *(?:mm|㎜|[ØøΦφ⌀]))?$/i.test(size))
+    item.size=size;
+  // Keep the clipboard spelling, including thousands separators, decimals and units.
+  if (temperature && /^[+−-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?(?:[ \u00a0]*(?:℃|°[ ]?C|°))?$/i.test(temperature))
+    item.temperature=temperature;
+}
+
+export function manualLot(fields) {
+  const lot=fields.lot.trim(), spec=fields.spec.trim(), count=parseCount(fields.count.trim());
+  const size=fields.size.trim(), temperature=fields.temperature.trim();
+  if (invalidId(lot) || invalidId(spec)) throw Error("LOT 번호와 재질을 확인하세요.");
+  if (!Number.isSafeInteger(count) || count<1) throw Error("본수는 1 이상의 정수로 입력하세요.");
+  const row={lot,spec,count};
+  setDisplayFields(row,size,temperature);
+  if (size && !row.size) throw Error("주문치수를 확인하세요. 예시  Ø 22, 150×150");
+  if (temperature && !row.temperature) throw Error("추출온도를 숫자로 입력하세요. 예시  1180");
+  return row;
+}
+
+function degrees(text) {
+  return parseFloat(text.replaceAll(",","").replace("−","-"));
+}
+export function temperatureChange(previous,row) {
+  if (!previous?.temperature || !row.temperature || previous.order+1!==row.order) return "";
+  const from=degrees(previous.temperature), to=degrees(row.temperature);
+  return to>from?"↑":to<from?"↓":"";
+}
+
 export function parseLots(raw) {
   if (raw.length>2_000_000) throw Error("복사 범위가 너무 큽니다. 제목과 사용 중인 행만 복사해 주세요.");
   const records=tsv(raw.replace(/^\uFEFF/,""));
@@ -61,25 +93,17 @@ export function parseLots(raw) {
       continue;
     }
     const count=parseCount(g), order=parseCount(o);
-    const invalidId=s=>!s || /[\u0000-\u001f\u202a-\u202e\u2066-\u2069]|^#(N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!)$/i.test(s);
     if (invalidId(lot) || invalidId(spec) || !Number.isSafeInteger(order) || order<1 || !Number.isSafeInteger(count))
-      throw Error("표 "+(n+1)+"행의 Lot번호·규격약호·본수·장입순서를 확인해 주세요.");
+      throw Error("표 "+(n+1)+"행의 Lot번호·재질·본수·장입순서를 확인해 주세요.");
     if (seen.has(order)) throw Error("장입순서 "+order+"번이 중복됩니다. 원본을 확인해 주세요.");
     seen.add(order);
     sum+=count;
     if (!Number.isSafeInteger(sum)) throw Error("본수 합계가 계산 범위를 넘습니다.");
     const item={order,lot,spec,count};
-    const size=cols[optional.size];
-    if (size && size.length<=24 &&
-        /^(?:[ØøΦφ⌀] *)?\d+(?:[.,]\d+)?(?: *[xX×*] *\d+(?:[.,]\d+)?){0,2}(?: *(?:mm|㎜|[ØøΦφ⌀]))?$/i.test(size))
-      item.size=size;
-    const temperature=cols[optional.temperature];
-    // Keep the clipboard spelling, including thousands separators, decimals and units.
-    if (temperature && /^[+−-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?(?:[ \u00a0]*(?:℃|°[ ]?C|°))?$/i.test(temperature))
-      item.temperature=temperature;
+    setDisplayFields(item,cols[optional.size],cols[optional.temperature]);
     items.push(item);
   }
-  if (!idx) throw Error("Lot번호, 규격약호, 본수(G열), 장입순서가 있는 헤더를 포함해 복사해 주세요.");
+  if (!idx) throw Error("Lot번호, 재질, 본수(G열), 장입순서가 있는 헤더를 포함해 복사해 주세요.");
   if (!items.length) throw Error("헤더 아래에 장입할 데이터가 없습니다.");
   if (declared!==null && declared!==sum) throw Error("표의 본수 합계와 읽은 본수 합계가 다릅니다. 누락된 행을 확인해 주세요.");
   return items.sort((a,b)=>a.order-b.order);

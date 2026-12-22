@@ -34,7 +34,18 @@ export function App() {
   const plan = forecast(advanced,now,target);
   const [settled,setSettled] = useState(0);
   const completed = settled + completedPieces(base,advanced);
-  const completedNow = () => settled + completedPieces(base,advance(base,seconds()));
+  const completedNow = (at=seconds()) => settled + completedPieces(base,advance(base,at));
+  // Locate a completed piece on the existing timeline even after a background jump.
+  function completedAt(piece,until) {
+    if (piece<=settled) return until;
+    let lo=base.at,hi=until;
+    while (lo<hi) {
+      const mid=Math.floor((lo+hi)/2);
+      if (completedNow(mid)>=piece) hi=mid;
+      else lo=mid+1;
+    }
+    return hi;
+  }
   const { quantity, targetAt } = plan;
   const cycle = getAlarmCycleId(targetAt);
   const eligible = settings.alarmOn && quantity>0 && quantity<=threshold;
@@ -107,7 +118,7 @@ export function App() {
   };
   return <div className="app-shell">
     <div inert={active}>
-      <LotWorkspace enabled={desktop} plan={plan} now={now} progress={{completed,completedNow,auto:base.auto}} header={<>
+      <LotWorkspace enabled={desktop} plan={plan} now={now} progress={{completed,completedNow,completedAt,auto:base.auto}} header={<>
         <div className="app-name">
           <h1>{t("appTitle")}</h1>
         </div>

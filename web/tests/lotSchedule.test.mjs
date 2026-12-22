@@ -115,3 +115,9 @@ test("두 주문치수 표기가 섞이거나 같은 열이 중복되면 선택�
     assert.equal(allocateLots(rows,2,"4",11).stop.take,7);
   }
 });
+
+test("재질 헤더 호환 및 기존 엑셀 규격약호 열 우선",()=>{
+  assert.deepEqual(parseLots(data.replace("규격약호","재질")),parseLots(data));
+  assert.deepEqual(parseLots(data.replace("C성분","재질")),parseLots(data));
+  assert.throws(()=>parseLots(data.replace("규격약호","재질").replace("C성분","재질")),/중복/);
+});

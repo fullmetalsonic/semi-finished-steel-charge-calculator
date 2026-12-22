@@ -28,7 +28,7 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
      area.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data,bubbles:true,cancelable:true}));
    },text);
    await paste(sheet);
-   const set=async n=>{await p.selectOption(".lot-controls select",String(n));await p.fill(".lot-controls input","1");await p.mouse.move(0,0)};
+   const set=async n=>{await p.selectOption(".lot-controls select",String(n));await p.fill(".lot-controls input","1");await p.press("#lot-remaining","Enter");await p.mouse.move(0,0)};
    await set(1);
    const measure=()=>p.evaluate(()=>{
      const rect=e=>e.getBoundingClientRect();
@@ -53,7 +53,7 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
    }
    assert.equal(await p.innerText("tbody tr:nth-child(2) td:nth-child(3)"),"—");
    assert.equal(await p.innerText(".lot-outcome"),outcome);
-   assert.deepEqual(await p.locator("thead th").allTextContents(),["","순서","주문치수","LOT","규격","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수"]);
+   assert.deepEqual(await p.locator("thead th").allTextContents(),["","순서","주문치수","LOT","재질","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수"]);
    assert.equal(await p.innerText("tbody tr:nth-child(3) td:nth-child(3)"),"22.5");
    assert.deepEqual((await p.locator("tbody td:nth-child(6)").allTextContents()).slice(1,4),["—","—","1190"]);
    const shown=await measure();
@@ -110,14 +110,14 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
      assert.deepEqual(await Promise.all([1,2,3,4,5,9,10].map(time)),
        ["18:06:00","18:07:00","18:11:30","18:13:00","18:16:00","18:24:00","—"]);
      await tick("18:05:30");assert.equal(await time(1),"18:06:00");
-     await tick("18:07:15");assert.equal(await time(2),"—");assert.equal(await time(3),"18:11:30");
+     await tick("18:07:15");assert.equal(await p.locator('[data-order="2"]').count(),0);assert.equal(await time(3),"18:11:30");
      await tick("18:09:15");assert.equal(await time(3),"18:11:30");
      await p.click("#lot-tab-0");await p.click(".auto button");await p.click("#lot-tab-2");
      await tick("18:09:45");assert.equal(await time(3),"18:12:00");
      await p.click("#lot-tab-0");await p.click(".auto button");await p.click("#lot-tab-2");
      await tick("18:10:59");assert.equal(await time(3),"18:12:00");
-     await tick("18:12:00");assert.equal(await time(3),"—");assert.equal(await time(4),"18:13:30");
-     await tick("23:59:50");await set(1);
+     await tick("18:12:00");assert.equal(await p.locator('[data-order="3"]').count(),0);assert.equal(await time(4),"18:13:30");
+     await tick("23:59:50");await p.click("#lot-tab-1");await paste(original);await set(1);
      assert.equal(await time(1),"내일 00:01:50");
      console.log("PASS three pitches, inspection, both changes, partial, pause/resume, midnight");
    }

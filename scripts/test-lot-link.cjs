@@ -32,7 +32,7 @@ const epoch=Date.parse("2026-12-20T18:05:00+09:00");
    async function check(order,n,on=true){
      assert.deepEqual([await p.inputValue(".lot-controls select"),await field.inputValue(),await link.getAttribute("aria-checked")],
        [String(order),String(n),String(on)],width+" at "+await p.innerText(".app-clock__value"));
-     if(on)assert.equal(await p.innerText(".lot-remaining label"),n===""?"로내 잔량":"예상 로내 잔량");
+     if(on)assert.equal(await p.innerText(".lot-remaining label"),n===""?"LOT 잔량":"LOT 예상 잔량");
    }
    const paste=async (text,on=true)=>{
      await tab(1);
@@ -42,9 +42,10 @@ const epoch=Date.parse("2026-12-20T18:05:00+09:00");
      },text);
      await check("","",on);assert.ok(await link.isEnabled());
    };
+   const enter=async v=>{await field.fill(String(v));await field.press("Enter");};
    const setup=async (order,n)=>{
      await select(order);await check(order,"");
-     await field.fill(String(n));
+     await enter(String(n));
    };
    await fill("pitch",60);await fill("remaining",50);
    await tick(75); // 1 before activation and 15 seconds of credit
@@ -85,11 +86,16 @@ const epoch=Date.parse("2026-12-20T18:05:00+09:00");
    await link.click();await check(13,24);await tick(300);await check(13,23);
    await p.click(".lot-arrows button:first-child");await check(13,24);
    await field.press("ArrowDown");await check(13,23);
-   await field.fill("20");await tick(360);await check(13,19);
-   await select(10);await check(10,"");await field.fill("1");
+   await enter("20");await tick(360);await check(13,19);
+   await select(10);await check(10,"");await enter("1");
    await tab(1);await tick(420);await tab(2);await check(11,3);
    await tick(600);await check(13,40);
-   await select(10);await field.fill("0");await check(11,3);
+   for(const order of [11,10]){
+     assert.equal(await p.locator('[data-order="'+order+'"]').count(),0);
+     assert.equal(await p.locator('.lot-controls option[value="'+order+'"]').count(),0);
+     await p.click(".lot-restore");await check(order,"");
+   }
+   await enter("0");await check(11,3);
    await field.press("ArrowDown");await tick(660);await check(11,1);
    await tab(0);await tick(690);await p.click(".auto button");
    await tick(790);await tab(2);await check(11,1);assert.match(await p.innerText(".lot-foot"),/일시정지/);
@@ -111,19 +117,19 @@ const epoch=Date.parse("2026-12-20T18:05:00+09:00");
    await p.click(".lot-arrows button:last-child");await check(13,31);
    await field.press("ArrowUp");await check(13,32);
    await paste(sheet.replace("\t11\tunused-private-value","\t500\tunused-private-value"));
-   await setup(10,1);await tick(1100);await check(10,0);
+   await setup(10,1);await tick(1100);await check("","");assert.ok(await field.isDisabled());
    assert.match(await p.innerText(".lot-outcome"),/누락.*연동 멈춤/);
-   await link.click();await link.click();await check(10,0);
+   await link.click();await link.click();await check("","");assert.ok(await field.isDisabled());
    assert.match(await p.innerText(".lot-outcome"),/다시 지정/);
    await tab(0);assert.match(await p.innerText(".lot-summary"),/누락.*멈춤.*재설정/);
-   await tab(2);await tick(1120);await check(10,0);
-   await paste(sheet);await setup(109,1);await tick(1130);await check(109,0);
+   await tab(2);await tick(1120);await check("","");assert.ok(await field.isDisabled());
+   await paste(sheet);await setup(109,1);await tick(1130);await check("","");assert.ok(await field.isDisabled());
    assert.match(await p.innerText(".lot-outcome"),/장표 끝.*연동 멈춤/);
    assert.match(await p.innerText(".lot-outcome"),/다시 지정/);
    await setup(10,4);await paste(sheet);await tick(1140);await check("","");
    await select(10);await tick(1150);await check(10,"");
    await field.fill("99");await tick(1160);assert.ok(await p.isVisible('[role="alert"]'));
-   await field.fill("4");await check(10,4);await tick(1170);await check(10,3);
+   await enter("4");await check(10,4);await tick(1170);await check(10,3);
    await link.click();await paste(sheet,false);await select(10);await field.fill("6");
    await tick(1190);await check(10,6,false);await link.click();await tick(1200);await check(10,5);
    await link.click();await p.reload();await paste(sheet);await check("","");

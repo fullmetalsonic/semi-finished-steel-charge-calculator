@@ -6,7 +6,10 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 
 ## 빠른 사용 / Quick start
 
-- **PC 장입 장표 / PC LOT schedule · v0.2.3-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.3-pc/semi-finished-steel-charge-calculator-v0.2.3-pc.html)
+- **PC 장입 장표 / PC LOT schedule · v0.2.4-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.4-pc/semi-finished-steel-charge-calculator-v0.2.4-pc.html)
+- 연동 중 추출이 끝난 LOT는 표와 선택 목록에서 숨겨집니다. **이전 LOT 복원**으로 한 행씩 되살리고 실제 잔량을 입력하세요. 재질은 바뀐 첫 행만 굵게, 추출온도는 상승(빨강 ↑)과 하락(파랑 ↓)으로 표시합니다.
+- Linked mode hides completed rows from both lists. Use **이전 LOT 복원** to restore the latest one and enter its actual remaining count. Bold marks the first row of a new grade. Red ↑ and blue ↓ show temperature changes.
+- 장표에서 LOT 수동 생성·이동·분할과 이전 행 삭제가 가능합니다. 연노랑은 최대 56본 기준 로내 추정 구간입니다. / Add, move or split LOTs and delete prior rows. Pale yellow shows estimated furnace contents (up to 56 pieces).
 - 장표 보기의 **마지막 추출 시각**은 해당 행에서 추출할 마지막 소재의 예상 시각입니다. 50본 중 19본을 추출할 계획이면 19번째 본의 시각을 표시합니다.
 - **Last extraction time** shows when the last planned piece in each row is expected to leave the furnace. If 19 of 50 pieces are scheduled, the time refers to piece 19.
 - **자동차감 연동은 기본 ON**입니다. 현재 장입순서와 실제 잔량을 입력하면 그때부터 계산기가 완료한 것으로 추정한 본수만 차감합니다. OFF 동안의 생산은 다시 켜도 소급하지 않습니다. 순번이 빠지거나 장표가 끝나면 기준점을 다시 지정하세요.
