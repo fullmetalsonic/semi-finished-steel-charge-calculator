@@ -2,7 +2,7 @@
 const {chromium}=require("playwright");
 const {pathToFileURL}=require("node:url");
 const assert=require("node:assert/strict");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.4-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.5-pc.html").href;
 const cases=[
   ["android",390,844,"Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile Safari/537.36",true,false],
   ["fold",1280,950,"Mozilla/5.0 (Linux; Android 15) Chrome/130 Safari/537.36",true,false],

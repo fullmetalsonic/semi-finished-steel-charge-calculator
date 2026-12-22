@@ -2,7 +2,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const {sample,line}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.4-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.5-pc.html").href;
 const sheet=[...sample.split("\r\n").slice(0,3),...Array.from({length:100},(_,i)=>line(i+1,"DEMO-"+String(i+1).padStart(3,"0"),"TEST-A",1,51))].join("\r\n");
 // Paste a synthetic 24-column Excel selection. Only Q is discharge temperature.
 const withTemperature=sheet.split("\r\n").map((row,i)=>{
@@ -110,13 +110,13 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
      assert.deepEqual(await Promise.all([1,2,3,4,5,9,10].map(time)),
        ["18:06:00","18:07:00","18:11:30","18:13:00","18:16:00","18:24:00","—"]);
      await tick("18:05:30");assert.equal(await time(1),"18:06:00");
-     await tick("18:07:15");assert.equal(await p.locator('[data-order="2"]').count(),0);assert.equal(await time(3),"18:11:30");
+     await tick("18:07:15");assert.equal(await time(2),"—");assert.equal(await time(3),"18:11:30");
      await tick("18:09:15");assert.equal(await time(3),"18:11:30");
      await p.click("#lot-tab-0");await p.click(".auto button");await p.click("#lot-tab-2");
      await tick("18:09:45");assert.equal(await time(3),"18:12:00");
      await p.click("#lot-tab-0");await p.click(".auto button");await p.click("#lot-tab-2");
      await tick("18:10:59");assert.equal(await time(3),"18:12:00");
-     await tick("18:12:00");assert.equal(await p.locator('[data-order="3"]').count(),0);assert.equal(await time(4),"18:13:30");
+     await tick("18:12:00");assert.equal(await time(3),"—");assert.equal(await time(4),"18:13:30");
      await tick("23:59:50");await p.click("#lot-tab-1");await paste(original);await set(1);
      assert.equal(await time(1),"내일 00:01:50");
      console.log("PASS three pitches, inspection, both changes, partial, pause/resume, midnight");

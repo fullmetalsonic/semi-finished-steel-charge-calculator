@@ -143,10 +143,8 @@ test("분할 뒤 앞뒤 삽입·삭제·복원, 동일 LOT의 규격/치수/온�
   assert.deepEqual(final.map(r=>r.spec),["0","1","2","3","4","3","3"]);
   const inPart=followLots(final,point,12);
   assert.throws(()=>editLots(final,inPart,{kind:"delete",ids:[rowId(part)]},4),/이전 행/);
-  const completed=followLots(final,point,13);
-  assert.throws(()=>editLots(final,completed,{kind:"delete",ids:[10,13,rowId(part)]},4),/이전 행/);
-  // A manually selected baseline leaves the earlier rows available to delete.
-  const later={...manualPosition(completed.start),remaining:completed.remaining};
+  const later=followLots(final,point,13);
+  assert.deepEqual(later.finished??[],[]); // Less than 20 pieces after any previous row.
   const del=editLots(final,later,{kind:"delete",ids:[10,13,rowId(part)]},4);
   const remapped=remapPosition(final,del.next,later);
   assert.equal(remapped.remaining,later.remaining);
@@ -343,40 +341,73 @@ test("열별 온도 비교는 같은 값·빈칸·누락 순번 제외, 순서 �
   assert.deepEqual(flags(moved.next),["","","↑","↑","","",""]);
 });
 
-test("archive only completed rows in extraction order; restore once per click without timer debt",()=>{
-  const a=followLots(rows,on(2),1);
-  assert.equal(a.finished,undefined);
-  const b=followLots(rows,a,6);
-  assert.deepEqual(b.finished,[10,11]);
-  assert.deepEqual([b.start,b.remaining],["13","7"]);
-  const c=restoreLot(rows,b);
-  assert.deepEqual([c.start,c.remaining,c.anchor,c.finished],["11","",null,[10]]);
-  assert.equal(followLots(rows,c,450),c);
-  const d=restoreLot(rows,c);
-  assert.deepEqual([d.start,d.finished],["10",[]]);
-  assert.equal(restoreLot(rows,d),d);
-  assert.deepEqual(b.finished,[10,11]);
-  const corrected=followLots(rows,{...c,remaining:"2",anchor:450},451);
-  assert.equal(corrected.remaining,"1");
-  assert.deepEqual(followLots(rows,corrected,452).finished,[10,11]);
-  assert.deepEqual(chooseLot(rows,b,"14").finished,[10,11]);
-  assert.deepEqual(chooseLot(rows,b,"10").finished,[]);
-  assert.equal(rows.length,5);
+const sheetOf=(...counts)=>counts.map((count,i)=>({order:10+i,count,lot:"SAME",spec:"TEST"}));
+const atRow=(order,left,anchor=0)=>({...on(left,anchor),start:String(order)});
+test("최초 확정 시 직전 LOT의 마지막 본 이후 19 / 20 / 21본, 큰 LOT 전체 보존",()=>{
+  const sheet=sheetOf(7,200,50,60);
+  const waiting=manualPosition("12");
+  assert.equal(followLots(sheet,waiting,100),waiting);
+  for(const [left,expected] of [[50,[10]],[31,[10]],[30,[10,11]],[29,[10,11]]]){
+    const point=followLots(sheet,atRow(12,left,123),123);
+    assert.deepEqual(point.finished,expected);
+    assert.equal(point.remaining,String(left));
+    assert.equal(followLots(sheet,point,123),point);
+    assert.equal([...furnaceLots(sheet,point).values()].reduce((a,b)=>a+b,0),56);
+  }
+  const twenty=followLots(sheet,atRow(12,31),1);
+  assert.deepEqual(twenty.finished,[10,11]);
+  const revised=followLots(sheet,{...twenty,remaining:"31",anchor:5},5);
+  assert.deepEqual(revised.finished,[10]);
+  assert.deepEqual(followLots(sheet,revised,6).finished,[10,11]);
 });
-test("gap and end both allow restoration; OFF and fresh paste never consume",()=>{
-  for(const data of [rows.slice(0,1),[rows[0],rows[2]]]){
+test("same LOT split, 0 count, small rows, timed rollover and jump all use the end of each row",()=>{
+  const sheet=sheetOf(60,8,0,7,5,40);
+  const start=on(1);
+  for (const [done,ids] of [[1,[]],[20,[]],[21,[10]],[28,[10]],[29,[10,11]],[35,[10,11]],[36,[10,11,13]],[41,[10,11,13,14]]]) {
+    const jumped=followLots(sheet,start,done);
+    assert.deepEqual(jumped.finished??[],ids);
+    let step=start;
+    for(let i=1;i<=done;i++) step=followLots(sheet,step,i);
+    assert.deepEqual(step,jumped);
+    assert.deepEqual(followLots(sheet,atRow(jumped.start,jumped.remaining,900),900).finished??[],ids);
+  }
+});
+test("restore one per click and wait for a fresh count without retroactive extraction",()=>{
+  const sheet=sheetOf(25,30,50);
+  const b=followLots(sheet,atRow(12,30),0);
+  assert.deepEqual(b.finished,[10,11]);
+  const c=restoreLot(sheet,b);
+  assert.deepEqual([c.start,c.remaining,c.anchor,c.finished],["11","",null,[10]]);
+  assert.equal(followLots(sheet,c,450),c);
+  const d=restoreLot(sheet,c);
+  assert.deepEqual([d.start,d.finished],["10",[]]);
+  assert.equal(restoreLot(sheet,d),d);
+  assert.deepEqual(b.finished,[10,11]);
+  const corrected=followLots(sheet,{...c,remaining:"30",anchor:450},451);
+  assert.equal(corrected.remaining,"29");
+  assert.deepEqual(corrected.finished,[]);
+  assert.deepEqual(followLots(sheet,corrected,470).finished,[10]);
+  assert.deepEqual(chooseLot(sheet,b,"10").finished,[]);
+});
+test("gap and end retain the last row, never count surplus time or invent missing pieces",()=>{
+  for(const data of [sheetOf(10,20),[...sheetOf(10,20),{order:13,count:90}]]){
     const end=followLots(data,on(1),999);
     assert.ok(end.halt);
-    assert.deepEqual(end.finished,[10]);
+    assert.deepEqual([end.start,end.remaining,end.finished],["11","0",[10]]);
     assert.deepEqual(restoreLot(data,end),{...manualPosition("10"),finished:[]});
+    assert.equal(followLots(data,end,1000),end);
   }
-  const off={...on(1),anchor:null};
-  assert.equal(followLots(rows,off,800),off);
-  assert.equal(restoreLot(rows,off),off);
+  const sheet=[...sheetOf(20,45),{order:14,count:30}];
+  assert.deepEqual(followLots(sheet,atRow(14,11),0).finished??[],[]);
+  const off={...atRow(14,1),anchor:null};
+  assert.equal(followLots(sheet,off,800),off);
+  assert.equal(restoreLot(sheet,off),off);
 });
 test("a partial stop stays visible, restoring before the stop preserves the charged boundary",()=>{
   const sheet=[{order:1,count:30},{order:2,count:60},{order:3,count:50}];
   const stopped=stopCharging(sheet,{...on(30),start:"1"});
+  assert.deepEqual(followLots(sheet,stopped,49).finished??[],[]);
+  assert.deepEqual(followLots(sheet,stopped,50).finished,[1]);
   const empty=followLots(sheet,stopped,56);
   assert.deepEqual([empty.start,empty.remaining,empty.finished],["2","0",[1]]);
   assert.equal(planRemaining(sheet[1],empty),"34");
@@ -394,18 +425,33 @@ test("a partial stop stays visible, restoring before the stop preserves the char
 test("full stop, reset and resumption cannot archive an ID twice",()=>{
   const sheet=[{order:1,count:56},{order:2,count:60}];
   const done=followLots(sheet,stopCharging(sheet,{...on(56),start:"1"}),56);
-  assert.deepEqual(done.finished,[1]);
+  assert.deepEqual(done.finished??[],[]);
   const next=resumeCharging(sheet,done,60,true,true,500);
-  assert.deepEqual([next.start,next.finished],["2",[1]]);
-  assert.equal(restoreLot(sheet,done).start,"1");
+  assert.deepEqual([next.start,next.finished??[]],["2",[]]);
+  assert.deepEqual(followLots(sheet,next,79).finished??[],[]);
+  assert.deepEqual(followLots(sheet,next,80).finished,[1]);
+  assert.equal(restoreLot(sheet,done),done);
 });
 test("split and renumber preserve archived identity without allowing a hidden delete",()=>{
-  const {next}=editLots(rows,on(1),{kind:"split",id:11,value:2},0);
-  const p=followLots(next,on(1),4);
+  const {next}=editLots(sheetOf(5,3,0,30,4),on(1),{kind:"split",id:11,value:2},0);
+  const p=followLots(next,on(1),24);
   assert.deepEqual(p.finished,[10,11,-1]);
   assert.throws(()=>editLots(next,p,{kind:"delete",ids:[-1]},1));
   const revised=visibleLots(next,[[12]]);
   const restored=restoreLot(revised,remapPosition(next,revised,p));
   assert.equal(rowId(revised.find(r=>String(r.order)===restored.start)),-1);
   assert.deepEqual(restored.finished,[10,11]);
+});
+
+test("every visible cut matches a forward sum, independent of LOT number or a corrected baseline",()=>{
+  const sheet=sheetOf(4,80,1,1,9,0,8,3,50,11,38,20,10);
+  let checks=0;
+  for(let i=0;i<sheet.length;i++) for(let left=0;left<=sheet[i].count;left++){
+    const point=followLots(sheet,atRow(sheet[i].order,left,200),200);
+    const expected=sheet.slice(0,i).filter((r,j)=>r.count>0 &&
+      sheet.slice(j+1,i+1).reduce((n,row)=>n+row.count,0)-left>=20);
+    assert.deepEqual(point.finished??[],expected.map(rowId));
+    checks++;
+  }
+  assert.ok(checks>240);
 });

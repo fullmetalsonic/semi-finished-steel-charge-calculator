@@ -249,10 +249,37 @@ export function advanceFurnace(point,used,now,running,arrival) {
   return {...point,gaps,load,credit,fillAt:now};
 }
 
+// Distance starts at the END of each previous row. A large row straddling
+// the 20-piece window must stay visible in full, including on first entry.
+const hideAfter=20;
+export function updateHidden(items,point) {
+  const i=items.findIndex(r=>String(r.order)===point.start);
+  if (i<0) return point;
+  const left=parseCount(point.remaining);
+  const through=chargedCount(items[i],point.stop);
+  if (!Number.isSafeInteger(left) || left>through) return point;
+  let passed=through-left;
+  let end=i;
+  while (end>0 && passed<hideAfter) {
+    if (items[end-1].order+1!==items[end].order) {end=0;break;}
+    passed+=items[--end].count;
+  }
+  const finished=items.slice(0,end).filter(r=>r.count>0).map(rowId);
+  if (finished.length===(point.finished?.length??0) &&
+      finished.every((id,j)=>id===point.finished[j])) return point;
+  return {...point,finished};
+}
+
 // The anchor is a session-only count. Never persist the schedule or its position.
 export function followLots(items, cursor, completed, now=0, running=true, arrival=()=>now) {
+  if (cursor.anchor==null) return cursor;
+  const point=advanceLots(items,cursor,completed,now,running,arrival);
+  return updateHidden(items,point);
+}
+
+function advanceLots(items,cursor,completed,now,running,arrival) {
   if (cursor.gaps) {
-    if (cursor.load===0 && !cursor.stop && cursor.anchor!=null) {
+    if (cursor.load===0 && !cursor.stop) {
       // Do not debit production that occurred while the furnace was empty,
       // including after a background jump over the first one-minute refill.
       const first=cursor.fillAt+60-cursor.credit;
@@ -264,24 +291,18 @@ export function followLots(items, cursor, completed, now=0, running=true, arriva
       }
       if (lo) cursor={...cursor,anchor:cursor.anchor+lo};
     }
-    const used=cursor.anchor==null ? 0 : Math.max(0,completed-cursor.anchor);
-    cursor=advanceFurnace(cursor,used,now,running && cursor.anchor!=null,arrival);
+    const used=Math.max(0,completed-cursor.anchor);
+    cursor=advanceFurnace(cursor,used,now,running,arrival);
     if (cursor.load===0 && !cursor.stop) return cursor;
   }
   const {anchor,start,remaining}=cursor;
-  if (anchor==null || completed<anchor) return cursor;
+  if (completed<anchor) return cursor;
   let left=parseCount(remaining);
   if (!Number.isSafeInteger(left) || (anchor===completed && left>0)) return cursor;
   let i=items.findIndex(r=>String(r.order)===start);
   if (i<0 || left>items[i].count) return cursor;
   let used=completed-anchor;
-  // Keep the sheet intact. Archive only completed positive rows, never the
-  // uncharged tail of a partially charged LOT or a skipped zero-count row.
-  if (used>=left) cursor={...cursor,finished:[...(cursor.finished??[])]};
   while (used>=left) {
-    const id=rowId(items[i]);
-    if (items[i].count>0 && chargedCount(items[i],cursor.stop)===items[i].count &&
-        cursor.finished.at(-1)!==id) cursor.finished.push(id);
     if (rowId(items[i])===cursor.stop?.id)
       return {...cursor,start:String(items[i].order),remaining:"0",anchor:null,estimated:true,halt:""};
     used-=left;

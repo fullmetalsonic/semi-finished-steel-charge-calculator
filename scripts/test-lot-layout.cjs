@@ -2,7 +2,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {sample}=require("./lot-fixture.cjs");
 const {pathToFileURL}=require("node:url");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.4-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.5-pc.html").href;
 (async()=>{
  const browser=await chromium.launch({channel:"chrome"});
  try{
@@ -75,7 +75,7 @@ const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-st
    await paste(sample);await set(52,6);await compare("normal",true);
    await set(52,"");await compare("cleared",false);
    await set(55,3);await compare("warning",true);
-   await set(53,4);await compare("across",true);
+   await paste(sample);await set(53,4);await compare("across",true);
    await set(55,4);await compare("short",true);
    await set(55,20);await compare("invalid",false);
    await paste(sample.replace("DEMO-05","DEMO-02").replaceAll("DEMO-02","DEMO-LOT-"+"1234567890".repeat(9)));
