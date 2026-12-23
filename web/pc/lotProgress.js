@@ -76,16 +76,52 @@ export function fillInitial(point,now,enabled,completedAt,full=false) {
   return {...point,load,initial:{...init,at:now,credit:elapsed%60,paused:init.paused || load===init.limit}};
 }
 
-export function stopCharging(items,point) {
+export function chargeTail(items,point) {
   const inside=furnaceLots(items,point);
   const last=[...inside.keys()].at(-1);
   const end=items.find(r=>r.order===last);
-  if (!end || point.stop) return point;
-  const same=String(end.order)===point.start;
-  const left=same?parseCount(point.remaining):end.count;
-  const through=end.count-left+inside.get(end.order);
-  return {...point,stop:{id:rowId(end),through},
-    remaining:same?String(inside.get(end.order)):point.remaining};
+  if (!end) return null;
+  const left=String(end.order)===point.start ? parseCount(point.remaining) : end.count;
+  return {id:rowId(end),through:end.count-left+inside.get(end.order)};
+}
+
+// Distance in unextracted pieces, measured from the current extraction front.
+// The ordinal is always relative to the entire sheet row, even for split LOTs.
+export function stopDistance(items,point,end) {
+  const i=items.findIndex(r=>String(r.order)===point.start);
+  const left=parseCount(point.remaining);
+  if (!end || i<0 || point.halt || !Number.isSafeInteger(left) || left>items[i].count) return null;
+  let n=left-chargedCount(items[i],point.stop);
+  for (let j=i;j<items.length;j++) {
+    const row=items[j];
+    if (j>i && row.order!==items[j-1].order+1) break;
+    if (rowId(row)===end.id) {
+      if (!Number.isSafeInteger(end.through) || end.through<1 || end.through>row.count) return null;
+      return n+end.through;
+    }
+    n+=row.count;
+  }
+  return null;
+}
+
+export function cancelReservation(point) {
+  const {reservation,comparison,...next}=point;
+  return next;
+}
+
+function fixedStop(items,point,end,distance) {
+  const row=items.find(r=>String(r.order)===point.start);
+  const {reservation,...base}=point;
+  return {...base,stop:end,
+    remaining:rowId(row)===end.id?String(distance):point.remaining};
+}
+
+export function stopCharging(items,point,end=chargeTail(items,point)) {
+  if (point.stop || point.initial || !end) return point;
+  const distance=stopDistance(items,point,end);
+  if (distance==null || distance<1) throw Error("이미 추출된 위치 또는 누락된 순번입니다. 마지막 장입 위치를 확인하세요.");
+  if (distance>(point.load??capacity)) return {...point,reservation:end};
+  return fixedStop(items,point,end,distance);
 }
 
 // On the last partial LOT, the target plan still needs the uncharged part of that row.
@@ -99,12 +135,12 @@ export function planRemaining(row,point) {
 // the originally charged pieces ahead of it have been drawn out.
 export function resumeCharging(items,point,at,enabled,reset=false,now=0) {
   const row=items.find(r=>String(r.order)===point.start);
-  const {stop,load,gaps,fillAt,credit,...normal}=point;
+  const {stop,stopAt,arrived,comparison,emptyAt,load,gaps,fillAt,credit,...normal}=point;
   if (!stop || !row) return reset ? normal : point;
   if (point.remaining==="") return point;
   const count=[...furnaceLots(items,point).values()].reduce((a,b)=>a+b,0);
   if (!reset && count<capacity) {
-    const prior=gaps??[];
+    const prior=(gaps??[]).map(g=>({...g,ahead:Math.min(count,g.ahead)}));
     const missing=capacity-count-prior.reduce((sum,g)=>sum+g.size,0);
     normal.load=count;
     normal.gaps=missing>0 ? [...prior,{ahead:count,size:missing}] : prior;
@@ -139,10 +175,12 @@ export function editLots(items,point,action,depth) {
     if (!ids.length || !ids.every(key=>prior.has(key))) throw Error("현재 LOT 이전 행만 삭제할 수 있습니다.");
     return {next:visibleLots(items,[ids]),entry:{before:items,kind}};
   }
-  const lock=point.stop ? items.findIndex(r=>rowId(r)===point.stop.id) : current;
+  const limit=point.stop??point.reservation;
+  const lock=limit ? items.findIndex(r=>rowId(r)===limit.id) : current;
   function checkIndex(index) {
     if (!Number.isInteger(index) || index<=current || index>items.length)
       throw Error("현재 LOT 이후의 위치를 선택하세요.");
+    if (point.reservation && (lock<0 || index<=lock)) throw Error("예약 위치까지 편집하려면 먼저 중지 예약을 취소하세요.");
     if (point.stop && (lock<0 || index<=lock)) throw Error("장입 중지 시 로내 구간은 편집할 수 없습니다.");
   }
   let next, first, target;
@@ -195,7 +233,8 @@ export function editLots(items,point,action,depth) {
 
 export function canUndo(entry,point,items) {
   if (!point.start) return !point.finished?.length && entry?.kind==="add";
-  const locked=point.stop ? items.find(r=>rowId(r)===point.stop.id).order : Number(point.start);
+  const limit=point.stop??point.reservation;
+  const locked=limit ? items.find(r=>rowId(r)===limit.id).order : Number(point.start);
   return Boolean(entry && point.start && (entry.kind==="delete" || locked<entry.first));
 }
 
@@ -218,7 +257,7 @@ export function remapPosition(rows,next,point) {
 
 // Keep only empty runs, not one timer per LOT. Elapsed seconds count only
 // while the model is linked and running. Repeated stops can create several gaps.
-export function advanceFurnace(point,used,now,running,arrival) {
+export function advanceFurnace(point,used,now,running,arrival,allow=capacity) {
   if (!point.gaps?.length) return point;
   const prev=point.fillAt??now;
   if (!used && now<=prev) return point;
@@ -233,11 +272,12 @@ export function advanceFurnace(point,used,now,running,arrival) {
     if (!ahead && !busy && !point.stop && running) {
       const start=Math.max(freeAt,gap.ahead ? arrival(gap.ahead) : prev);
       const elapsed=credit+Math.max(0,now-start);
-      const filled=Math.min(size,Math.floor(elapsed/60));
+      const filled=Math.min(size,allow,Math.floor(elapsed/60));
+      allow-=filled;
       freeAt=start+filled*60-credit;
       load+=filled;
       size-=filled;
-      credit=size ? elapsed-filled*60 : 0;
+      credit=size ? (elapsed-filled*60)%60 : 0;
       busy=size>0;
     }
     if (size) gaps.push({ahead,size});
@@ -277,24 +317,93 @@ export function followLots(items, cursor, completed, now=0, running=true, arriva
   return updateHidden(items,point);
 }
 
-function advanceLots(items,cursor,completed,now,running,arrival) {
-  if (cursor.gaps) {
-    if (cursor.load===0 && !cursor.stop) {
-      // Do not debit production that occurred while the furnace was empty,
-      // including after a background jump over the first one-minute refill.
-      const first=cursor.fillAt+60-cursor.credit;
-      let lo=0,hi=Math.max(0,completed-cursor.anchor);
-      while (lo<hi) {
-        const mid=Math.ceil((lo+hi)/2);
-        if (arrival(mid)<=first) lo=mid;
-        else hi=mid-1;
-      }
-      if (lo) cursor={...cursor,anchor:cursor.anchor+lo};
+// A stop may lie beyond the target. Only the forecast extrapolates the last
+// pitch: actual progress still comes exclusively from completedPieces().
+export function stopForecast(plan,now,point,distance) {
+  if (!Number.isSafeInteger(distance) || distance<0) return {};
+  if (distance===0) return {stopAt:point.stopAt,finish:point.emptyAt??now};
+  if (plan.quantity==null) return {stopAt:point.stopAt};
+  const rows=plan.rows.slice(0,plan.length);
+  const arrival=n=>{
+    let t=now;
+    for (const [i,r] of rows.entries()) {
+      t+=r.changeLeft;
+      if (i===rows.length-1 || n<=Number(r.qty)) return Math.ceil(t+n*r.pitch-r.credit-1e-8);
+      t+=r.qty*r.pitch-r.credit+r.checkLeft;
+      n-=Number(r.qty);
     }
-    const used=Math.max(0,completed-cursor.anchor);
-    cursor=advanceFurnace(cursor,used,now,running,arrival);
-    if (cursor.load===0 && !cursor.stop) return cursor;
+  };
+  const finish=arrival(distance);
+  if (!Number.isSafeInteger(finish) || finish>8640000000000) return {};
+  const room=point.load??capacity;
+  const stopAt=point.stop ? point.stopAt : distance<=room ? now : !point.gaps ?
+    arrival(distance-room) : stopMoment({...point,fillAt:now},distance,now,finish,
+      t=>piecesBy(distance,t,arrival),arrival);
+  const planned=rows.reduce((sum,r)=>sum+Number(r.qty),0);
+  return {finish,stopAt,planned};
+}
+
+// First second when one-for-one charging plus any timed fills reaches the
+// requested ordinal. A single background tick can span both stop and empty.
+export function stopMoment(point,distance,from,until,usedAt,arrival,running=true) {
+  const reached=t=>{
+    const used=usedAt(t);
+    const after=advanceFurnace(point,used,t,running,arrival);
+    return used+(after.load??capacity)>=distance;
+  };
+  if (!reached(until)) return null;
+  let lo=from,hi=until;
+  while (lo<hi) {
+    const mid=lo+Math.floor((hi-lo)/2);
+    if (reached(mid)) hi=mid;
+    else lo=mid+1;
   }
+  return lo;
+}
+
+export function piecesBy(limit,time,arrival) {
+  let lo=0,hi=limit;
+  while (lo<hi) {
+    const mid=lo+Math.ceil((hi-lo)/2);
+    if (arrival(mid)<=time) lo=mid;
+    else hi=mid-1;
+  }
+  return lo;
+}
+
+function advanceLots(items,cursor,completed,now,running,arrival) {
+  if (cursor.load===0 && cursor.gaps && !cursor.stop) {
+    // Ignore calculator completions while the furnace was empty.
+    const first=cursor.fillAt+60-cursor.credit;
+    const skip=piecesBy(Math.max(0,completed-cursor.anchor),first,arrival);
+    if (skip) {
+      cursor={...cursor,anchor:cursor.anchor+skip};
+      const original=arrival;
+      arrival=n=>original(n+skip);
+    }
+  }
+  const delta=Math.max(0,completed-cursor.anchor);
+  if (cursor.reservation) {
+    const end=cursor.reservation;
+    const distance=stopDistance(items,cursor,end);
+    if (distance==null || distance<1) return {...cancelReservation(cursor),anchor:null,halt:"중지 예약 위치 확인 필요"};
+    const load=cursor.load??capacity;
+    const usedAt=t=>piecesBy(delta,t,arrival);
+    const hit=distance<=load ? now : cursor.gaps ?
+      stopMoment(cursor,distance,cursor.fillAt,now,usedAt,arrival,running) :
+      delta>=distance-load ? arrival(distance-load) : null;
+    if (hit!=null) {
+      // At a simultaneous extraction and refill, charge only up to the selected piece.
+      const atHit=usedAt(hit);
+      const fills=Math.max(0,distance-load-atHit);
+      const atStop=advanceFurnace(cursor,atHit,hit,running,arrival,fills);
+      cursor={...fixedStop(items,atStop,end,distance),stopAt:hit,arrived:true};
+      if (cursor.gaps) {
+        cursor=advanceFurnace(cursor,delta-atHit,now,false,arrival);
+      }
+    } else if (cursor.gaps) cursor=advanceFurnace(cursor,delta,now,running,arrival);
+  } else if (cursor.gaps) cursor=advanceFurnace(cursor,delta,now,running,arrival);
+  if (cursor.load===0 && !cursor.stop) return cursor;
   const {anchor,start,remaining}=cursor;
   if (completed<anchor) return cursor;
   let left=parseCount(remaining);
@@ -303,8 +412,11 @@ function advanceLots(items,cursor,completed,now,running,arrival) {
   if (i<0 || left>items[i].count) return cursor;
   let used=completed-anchor;
   while (used>=left) {
-    if (rowId(items[i])===cursor.stop?.id)
-      return {...cursor,start:String(items[i].order),remaining:"0",anchor:null,estimated:true,halt:""};
+    if (rowId(items[i])===cursor.stop?.id) {
+      const extracted=completed-anchor-used+left;
+      return {...cursor,start:String(items[i].order),remaining:"0",anchor:null,estimated:true,halt:"",
+        emptyAt:extracted ? arrival(extracted) : cursor.emptyAt??now};
+    }
     used-=left;
     const next=items[i+1];
     if (!next || next.order!==items[i].order+1) {

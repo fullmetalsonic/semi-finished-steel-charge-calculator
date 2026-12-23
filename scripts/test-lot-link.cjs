@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const {pathToFileURL}=require("node:url");
 const {sample,line}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.8-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.9-pc.html").href;
 const head=sample.split("\r\n").slice(0,3);
 const sheet=[...head,...Array.from({length:100},(_,i)=>line(i+10,i<2?"TEST-SPLIT":"DEMO-"+i,
   "SPEC-"+i,[8,3,0,40][i]??10,88))].join("\r\n");
@@ -18,7 +18,7 @@ const epoch=Date.parse("2026-12-20T18:05:00+09:00");
    p.setDefaultTimeout(4000);
    await p.clock.setFixedTime(epoch);
    await p.goto(url);
-   assert.equal(await p.locator('meta[name="version"]').getAttribute("content"),"v0.2.8-pc");
+   assert.equal(await p.locator('meta[name="version"]').getAttribute("content"),"v0.2.9-pc");
    const tab=n=>p.click("#lot-tab-"+n);
    const field=p.locator("#lot-remaining"),link=p.getByRole("switch",{name:"자동차감 연동"});
    const fill=(id,v)=>p.fill("#"+id,String(v));

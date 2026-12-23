@@ -414,3 +414,39 @@
 @media(max-width:1250px) {
   .lot-temp {font-size:14px}
 }
+
+/* The stop is separate from the green target. */
+.stop-dialog {width:min(488px,94vw)}
+.stop-dialog form {display:flex;flex-direction:column;gap:16px}
+.stop-dialog .stop-tail {display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#485e77}
+.stop-count {display:grid;grid-template-columns:minmax(90px,1fr) auto auto;gap:7px 10px;align-items:center}
+.stop-count label {grid-column:1/-1}
+.stop-count input {font-variant-numeric:tabular-nums}
+.stop-count button {background:#eef4ff}
+.stop-preview {padding:14px 16px;border-radius:8px;background:#edf4ff;color:#174e9f}
+.stop-preview dl {display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:10px 0 0;font-size:15px;color:#35465e}
+.stop-preview dd {margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.stop-dialog .stop-hint,.stop-dialog .stop-preview p {margin:0;color:#526176;font-size:13px}
+.stop-dialog .stop-preview p {margin-top:9px}
+.stop-dialog .stop-clear {margin-right:auto;color:#a02720}
+.lot-furnace .lot-charge {min-width:102px}
+.lot-furnace .lot-charge[data-pending=true]:enabled {background:#6546a7;border-color:#6546a7}
+.stop-line {display:flex;align-items:center;gap:5px 20px;flex-wrap:wrap;padding:3px 10px;
+  background:#f1f4f9;color:#384d68;font-size:14px;border-left:4px solid #526888}
+.stop-line[data-pending=true] {background:#f3effc;color:#55348b;border-color:#7253b2}
+.stop-line button {padding:0;min-height:25px;color:inherit;border:0;background:transparent}
+.stop-line button:hover {text-decoration:underline}
+.stop-line small {font-size:12px;margin-left:auto}
+.stop-reached {margin-left:auto;font-weight:700;color:#8c3700}
+.stop-reached button {padding:0 10px;margin-left:10px;background:#183355;color:white}
+.stop-reached button:enabled:hover {background:#254b79}
+.lot-markers:has(.stop-marker):has(:nth-child(2)) {
+  margin-block:-3px;line-height:13px;row-gap:0;font-size:12px
+}
+.lot-markers:has(:nth-child(2)) .stop-marker {flex-basis:100%;padding-block:0;text-align:left}
+.stop-marker {white-space:nowrap;color:#304964;background:#e2e8f1;border-radius:3px;padding:1px 3px;font-size:12px}
+.stop-marker[data-pending=true] {color:#57319c;background:#ece4ff}
+.stop-alert {position:fixed;z-index:20;bottom:16px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;width:max-content;max-width:94vw;
+  padding:12px 18px;border-radius:10px;background:#183355;color:white;box-shadow:0 4px 20px #14294740}
+.stop-alert button {background:white;color:#17365b;padding:6px 16px;border:0;border-radius:5px;font-weight:700}

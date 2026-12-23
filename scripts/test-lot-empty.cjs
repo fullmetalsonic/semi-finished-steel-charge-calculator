@@ -3,7 +3,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const {sample,line}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL||pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.8-pc.html").href;
+const url=process.env.CALC_URL||pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.9-pc.html").href;
 const head=sample.split("\r\n").slice(0,3);
 const sheet=[...head,...Array.from({length:100},(_,i)=>line(i+1,"DEMO-"+(101+i),"TEST-"+String.fromCharCode(65+Math.floor(i/3)%3),[12,14,18,24,18][i%5],77))].map((r,i)=>{
   const cells=r.split("\t");
