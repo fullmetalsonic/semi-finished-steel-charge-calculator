@@ -3,7 +3,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const {line,sample}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL||pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.6-pc.html").href;
+const url=process.env.CALC_URL||pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.7-pc.html").href;
 const sheet=[...sample.split("\r\n").slice(0,3),...Array.from({length:100},(_,i)=>
   line(i+1,i>=9&&i<=11?"SPLIT":"DEMO-"+(i+1),"SPEC-"+(i+1),i===10?8:10,55))].join("\r\n");
 const epoch=Date.parse("2026-12-20T18:05:00+09:00");
@@ -107,7 +107,7 @@ const epoch=Date.parse("2026-12-20T18:05:00+09:00");
    assert.ok(await undo.isDisabled() && await remove.isDisabled() && await all.isDisabled());
    assert.equal(await p.inputValue("#lot-remaining"),"");
    await choose(51);await count(2);
-   await p.getByRole("button",{name:"시작 줄",exact:true}).click();
+   await p.getByRole("button",{name:"현재 줄",exact:true}).click();
    const inView=()=>p.locator(".lot-start").evaluate(r=>{
      const rect=r.getBoundingClientRect();
      return rect.top>=document.querySelector("thead th").getBoundingClientRect().bottom-.1 &&

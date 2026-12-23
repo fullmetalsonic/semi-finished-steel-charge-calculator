@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseLots,allocateLots} from "../pc/lotSchedule.js";
+import {parseLots,allocateLots,sizeChanged} from "../pc/lotSchedule.js";
 const row=(lot,spec,g,h,n)=>["","30",lot,spec,"x","y",g,h,n,"",""].join("\t");
 const data=["장입 Schedule",'"최종\n편성일시"',["번호","주문치수","Lot번호","규격약호","C성분","Mn성분","본수","편성본수",'"장입\n순서"',"모델","저장위치"].join("\t"),row("PRE","ABC",50,1,1),row("0012","ABC",15,10,2),row("0012","ABC",18,5,3),row("123","XYZ",9,9,4),"합계\t\t\t\t\t\t92"].join("\r\n");
 test("full Excel paste detects header, keeps LOT as text and uses G",()=>{const r=parseLots(data);assert.equal(r[1].lot,"0012");assert.equal(r[2].count,18);assert.equal(r.length,4);});
@@ -120,4 +120,15 @@ test("재질 헤더 호환 및 기존 엑셀 규격약호 열 우선",()=>{
   assert.deepEqual(parseLots(data.replace("규격약호","재질")),parseLots(data));
   assert.deepEqual(parseLots(data.replace("C성분","재질")),parseLots(data));
   assert.throws(()=>parseLots(data.replace("규격약호","재질").replace("C성분","재질")),/중복/);
+});
+
+test("주문치수는 연속된 두 행의 실제 치수가 다를 때만 강조하고 원문을 보존한다",()=>{
+  const sizes=["22","22.00","Ø 22","22,50","22.5 mm","150×150","150 X 150.0","150x151","","33","33.0","35"];
+  const sheet=parseLots(["Lot번호\t규격약호\t주문치수\t본수\t장입순서",
+    ...sizes.map((size,i)=>["TEST","A",size,10,i+1].join("\t"))].join("\n"));
+  const marked=sheet.filter((row,i)=>sizeChanged(sheet[i-1],row));
+  assert.deepEqual(marked.map(row=>row.order),[4,6,8,12]);
+  assert.deepEqual(sheet.map(row=>row.size??""),sizes);
+  assert.equal(sizeChanged(sheet[0],sheet[3]),false);
+  assert.deepEqual(allocateLots(sheet,"1","10",21).stop.order,3);
 });

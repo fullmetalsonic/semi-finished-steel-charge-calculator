@@ -2,7 +2,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const {sample,line}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.6-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.7-pc.html").href;
 const sheet=[...sample.split("\r\n").slice(0,3),...Array.from({length:100},(_,i)=>line(i+1,"DEMO-"+String(i+1).padStart(3,"0"),"TEST-A",1,51))].join("\r\n");
 // Paste a synthetic 24-column Excel selection. Only Q is discharge temperature.
 const withTemperature=sheet.split("\r\n").map((row,i)=>{
@@ -48,7 +48,7 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
    for(const [data,size] of [[withTemperature,"Ø 35.0"],[restored,"Ø 35.0"],[original.replace("생산치수","주문치수"),"—"],[original,"Ø 35.0"]]){
      await p.click("#lot-tab-1");await paste(data);await set(1);
      assert.deepEqual(await p.locator("tbody tr:first-child > *").allTextContents(),
-       ["","1시작",size,"DEMO-001","TEST-A","1,210.0 ℃","1","1","18:06:00","0"]);
+       ["","1현재",size,"DEMO-001","TEST-A","1,210.0 ℃","1","1","18:06:00","0"]);
      assert.equal(await p.innerText(".lot-outcome"),outcome);
    }
    assert.equal(await p.innerText("tbody tr:nth-child(2) td:nth-child(3)"),"—");
@@ -57,6 +57,19 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
    assert.equal(await p.innerText("tbody tr:nth-child(3) td:nth-child(3)"),"22.5");
    assert.deepEqual((await p.locator("tbody td:nth-child(6)").allTextContents()).slice(1,4),["—","—","1190"]);
    const shown=await measure();
+   if(width===1536){
+     const alignment=await p.evaluate(()=>{
+       const rows=[...document.querySelectorAll("tbody tr")];
+       const centers=[...document.querySelectorAll(".lot-order > :first-child")].map(el=>{
+         const range=document.createRange();range.selectNodeContents(el);
+         const r=range.getBoundingClientRect();return (r.left+r.right)/2;
+       });
+       return [Math.max(...centers)-Math.min(...centers)<=1,
+         rows.filter(r=>r.hasAttribute("data-inside")).every(r=>getComputedStyle(r).backgroundColor==="rgb(255, 246, 191)"),
+         getComputedStyle(rows[0].cells[6]).fontWeight===getComputedStyle(rows[1].cells[6]).fontWeight];
+     });
+     assert.deepEqual(alignment,[true,true,true]);
+   }
    assert.ok(await p.locator(".lot-table").evaluate(t=>{
      const cells=[...t.querySelectorAll("tr:first-child > *, tr:last-child > *")];
      return cells.every(c=>getComputedStyle(c).textAlign==="center") &&
@@ -83,11 +96,11 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
      assert.equal(before.pageScroll,0);assert.ok(before.tableOverflow);
      assert.ok(before.visible>=14 && before.first<230 && before.footTop-before.tableBottom<=7 && height-before.footBottom<=14);
      await set(81);
-     await p.getByRole("button",{name:"마지막 줄",exact:true}).click();
+     await p.getByRole("button",{name:"목표 줄",exact:true}).click();
      const after=await measure();
      assert.equal(after.scrollY,0);assert.equal(after.head,before.head);assert.ok(after.visibleEnd);
      assert.equal(await p.locator(".lot-end").getAttribute("data-order"),"100");
-     await p.getByRole("button",{name:"시작 줄",exact:true}).click();
+     await p.getByRole("button",{name:"현재 줄",exact:true}).click();
      assert.ok(await p.locator(".lot-start").evaluate(r=>r.getBoundingClientRect().top>=document.querySelector("thead th").getBoundingClientRect().bottom));
      await p.click("#lot-tab-1");await paste(sheet.replace("\t9\tunused-private-value","\t101\tunused-private-value"));
      assert.ok(await p.isVisible('[role="status"]'));

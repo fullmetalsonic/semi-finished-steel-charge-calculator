@@ -66,9 +66,16 @@
 .lot-pick input {display:block;margin:auto;width:17px;height:17px;accent-color:#174ea6;cursor:pointer}
 .lot-pick input:disabled {opacity:.45;cursor:default}
 .lot-table tr:has(.lot-pick input:checked) td,.lot-table tr:has(.lot-pick input:checked) th[scope=row] {background:#e7effc;color:#24466f}
-.lot-table small {display:inline-block;vertical-align:middle;line-height:16px;padding-left:6px;font-weight:700}
-.lot-start {color:#174eaa;background:var(--blue-soft);font-weight:700}
-.lot-end {color:#0b6047;background:#e1f6ec;font-weight:700}
+.lot-table th[scope=row] {
+  font-family:"Courier New",Courier,monospace;font-weight:700;font-variant-ligatures:none
+}
+.lot-table :is(th,td):nth-child(2) {padding-inline:2px}
+.lot-order {display:grid;grid-template-columns:40% 60%;align-items:center}
+.lot-markers {display:flex;gap:2px 5px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700;line-height:16px}
+.lot-current {color:#174eaa}
+.lot-target {color:#086346}
+.lot-short {color:#834305}
+.lot-end:not([data-inside]):has(.lot-target) {background:#e1f6ec}
 .lot-before {color:#66758a;background:#f7f8fa}
 @media(min-width:1051px) and (max-height:830px) {
   .lot-panel {padding:16px 20px}
@@ -93,7 +100,6 @@
   .lot-table th,.lot-table td {font-size:13px;padding:8px 2px}
   .lot-table thead th {font-size:12px}
   .lot-table thead th:nth-child(4),.lot-table thead th:nth-child(5) {width:20%}
-  .lot-table small {display:block;font-size:11px;padding:0}
 }
 
 /* The slot exists even when no sheet is loaded. Its content cannot resize the plan. */
@@ -239,9 +245,9 @@
   #lot-panel-0 .calculator-grid:not(:has(.change)) .time-picker {display:grid;gap:4px}
 }
 
-/* The estimate is independent of the green target and blue start markers. */
+/* Furnace shading is independent of the current and target markers. */
 .lot-view {--inside:#fff6bf}
-.lot-table tr[data-inside]:not(.lot-start,.lot-end) {background:var(--inside)}
+.lot-table tr[data-inside] {background:var(--inside)}
 .lot-table tr[data-inside] th[scope=row],.lot-legend {
   background:var(--inside);color:#604a09
 }
@@ -310,7 +316,6 @@
 }
 @media(max-width:720px) {
   .lot-view .lot-table {min-height:100px}
-  .lot-view .lot-table small {padding-left:0;white-space:normal}
   .lot-view .lot-table {scroll-padding-top:0}
   .lot-table .lot-pick {width:24px}
   .lot-view .lot-table th,.lot-view .lot-table td {padding-block:4px}
@@ -371,12 +376,21 @@
 .lot-table tr[data-insert]:is(:hover,:focus-visible)>* {background-color:#edf5ff}
 .lot-table tr[data-insert="before"]:is(:hover,:focus-visible)>* {box-shadow:inset 0 3px #1463dd}
 .lot-table tr[data-insert="after"]:hover>* {box-shadow:inset 0 -3px #1463dd}
-.lot-temp {
-  display:inline-block;vertical-align:top;line-height:22px;padding-inline:6px;border-radius:4px;
-  font-weight:800
+.lot-size-change,.lot-temp {
+  vertical-align:top;line-height:22px;border-radius:4px;max-width:100%
 }
+.lot-size-change {display:inline-block;background:#ede5ff;color:#552698;padding-inline:6px;font-weight:800}
+/* Keep the units digit on one vertical line even with arrows, decimals or °C. */
+.lot-temp {
+  display:inline-grid;grid-template-columns:18% 45% 37%;width:7.5em;
+  text-align:left;font-variant-numeric:tabular-nums
+}
+.lot-temp > :first-child {text-align:center}
+.lot-temp > :nth-child(2) {text-align:right}
+.lot-temp > :last-child {white-space:pre-wrap}
+.lot-temp[data-direction] {font-weight:800}
 .lot-temp[data-direction="up"] {background:#ffdedb;color:#a21620}
 .lot-temp[data-direction="down"] {background:#cfe5ff;color:#104b9d}
 @media(max-width:1250px) {
-  .lot-temp {font-size:14px;padding-inline:2px}
+  .lot-temp {font-size:14px}
 }

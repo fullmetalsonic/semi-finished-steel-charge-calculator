@@ -58,6 +58,16 @@ export function manualLot(fields) {
   return row;
 }
 
+// Compare the dimensions only. Keep the sheet's original spelling for display.
+function dimensions(size) {
+  return size.match(/\d+(?:[.,]\d+)?/g).map(n=>n.replace(",",".")
+    .replace(/^0+(?=\d)/,"").replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")).join("x");
+}
+export function sizeChanged(previous,row) {
+  return Boolean(previous?.size && row.size && previous.order+1===row.order &&
+    dimensions(previous.size)!==dimensions(row.size));
+}
+
 function degrees(text) {
   return parseFloat(text.replaceAll(",","").replace("−","-"));
 }

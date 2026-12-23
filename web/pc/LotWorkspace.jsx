@@ -1,11 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { parseLots, allocateLots, parseCount, extractionAt, temperatureChange } from "./lotSchedule.js";
+import { parseLots, allocateLots, parseCount, extractionAt, sizeChanged, temperatureChange } from "./lotSchedule.js";
 import { clock } from "./ProductionPlan.jsx";
 import { manualPosition, updateHidden, restoreLot, chooseLot, followLots, rowId, remapPosition, editLots, canUndo, furnaceLots, capacity, emptyStart, fillInitial, stopCharging, resumeCharging, correctionLimit, planRemaining } from "./lotProgress.js";
 import "./lotWorkspace.css";
 
 const tabs = ["잔량 계산기","장표 입력","장표 보기"];
 const fmt = new Intl.NumberFormat("ko-KR").format;
+function Temperature({previous,row}) {
+  if (!row.temperature) return "—";
+  const arrow=temperatureChange(previous,row);
+  const [whole]=row.temperature.match(/^[+−-]?[\d,]+/);
+  return <span className="lot-temp" data-direction={arrow==="↑"?"up":arrow?"down":undefined}
+    title={arrow?"직전 "+previous.temperature+" → "+row.temperature:undefined}>
+    <span>{arrow}</span><span>{whole}</span><span>{row.temperature.slice(whole.length)}</span>
+  </span>;
+}
+
 function lastExtraction(plan,now,row) {
   if (!row.take) return "—";
   const at=extractionAt(plan,now,row.total);
@@ -411,7 +421,7 @@ function DesktopLots({plan,now,progress,header,children}) {
   }
   function load(value) {
     clear();
-    if (items.length) setNotice("이전 장표와 기준점을 지웠습니다. 시작 줄과 LOT 잔량을 다시 입력하세요.");
+    if (items.length) setNotice("이전 장표와 기준점을 지웠습니다. 현재 LOT와 잔량을 다시 입력하세요.");
     try {
       setItems(parseLots(value));
       open(2);
@@ -467,9 +477,9 @@ function DesktopLots({plan,now,progress,header,children}) {
         <ol className="lot-steps">
           <li><b>전체 범위 복사</b>제목과 헤더를 포함해 Ctrl+C</li>
           <li><b>아래에 붙여넣기</b>Ctrl+V</li>
-          <li><b>시작점 지정</b>LOT 잔량 입력 또는 빈 로에서 시작</li>
+          <li><b>현재 LOT 지정</b>LOT 잔량 입력 또는 빈 로에서 시작</li>
         </ol>
-        {items.length>0 && <p className="lot-warning">새로 붙여넣으면 기존 장표와 시작점이 지워집니다.</p>}
+        {items.length>0 && <p className="lot-warning">새로 붙여넣으면 기존 장표와 현재 LOT가 지워집니다.</p>}
         <textarea ref={input} id="lot-paste" aria-label="복사한 표" autoComplete="off" spellCheck={false} autoCorrect="off"
           onDrop={e=>e.preventDefault()} onChange={e=>load(e.target.value)}
           placeholder="여기에 엑셀 범위를 붙여넣으세요"/>
@@ -494,7 +504,7 @@ function DesktopLots({plan,now,progress,header,children}) {
           {missing && !halt && missing.order!==result?.limit?.order && <p className="lot-warning">{missing.order}번 앞에 장입순서가 빠져 있습니다. 누락 구간을 넘어 계산하지 않습니다.</p>}
           <div className="lot-controls">
             <label><span>현재 LOT</span><select aria-label="현재 장입순서 · LOT" disabled={!!stopped || !!initial} title={initial?"초기 장입 중":stopped?"장입 재개 후 현재 LOT를 변경할 수 있습니다":position && position.order+"번 · "+position.lot} ref={picker} autoComplete="off" value={start} onChange={e=>select(e.target.value)}>
-              <option value="">시작 줄 선택</option>
+              <option value="">현재 LOT 선택</option>
               {items.map(r=>!hidden.has(rowId(r)) && <option key={rowId(r)} value={r.order}>{r.order}번 · {r.lot}</option>)}
             </select></label>
             <LotRemaining position={position} max={max} initial={!!initial} value={initial?String(inside.get(position.order)??0):draft?.value??remaining} estimated={estimated}
@@ -547,13 +557,14 @@ function DesktopLots({plan,now,progress,header,children}) {
                     disabled={!deletable.length || !!editor || !!initial || !!picked.size} checked={allSelected} ref={el=>{if(el) el.indeterminate=!picked.size && selected.size>0 && !allSelected;}}
                     onChange={e=>{setPicked(new Set());setSelected(new Set(e.target.checked?deletable.map(rowId):[]));}}/>
                 </th>
-                {["순서","주문치수","LOT","재질","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
+                <th scope="col"><div className="lot-order"><span>순서</span></div></th>
+                {["주문치수","LOT","재질","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
               <tbody>{(result?.rows??items).map((r,i)=>{
                 if (hidden.has(rowId(r))) return null;
                 const first=String(r.order)===start, last=r.order===result?.stop?.order;
                 const used=ready && (first || r.take>0);
                 const changed=i>0 && r.spec!==items[i-1].spec;
-                const arrow=temperatureChange(items[i-1],r);
+                const newSize=sizeChanged(items[i-1],r);
                 const destination=moving && r.order>locked && !picked.has(rowId(r));
                 const boundary=result?.limit?.order===r.order;
                 return <tr key={rowId(r)} data-order={r.order} data-moved={moved?.has(rowId(r)) || undefined}
@@ -562,17 +573,24 @@ function DesktopLots({plan,now,progress,header,children}) {
                     onMouseMove:e=>{e.currentTarget.dataset.insert=insertSide(e);},
                     onClick:e=>editHistory("move",null,i+Number(insertSide(e)==="after")),
                     onKeyDown:e=>{if (e.key==="Enter") {e.preventDefault();editHistory("move",null,i+Number(e.shiftKey));}}
-                  })} data-inside={inside.get(r.order)} className={boundary?"lot-limit":last?"lot-end":first?"lot-start":r.state==="before"?"lot-before":""}>
+                  })} data-inside={inside.get(r.order)} className={[boundary && "lot-limit",first && "lot-start",last && "lot-end",r.state==="before" && "lot-before"].filter(Boolean).join(" ")}>
                   <td className="lot-pick">
                     <input type="checkbox" aria-label={r.order+(i<prior?"번 삭제 선택":"번 이동·분할 선택")}
                       disabled={!position || !!initial || i===prior || !!editor || (i<prior && picked.size>0) || (i>prior && (r.order<=lastCharged?.order || selected.size>0))}
                       checked={selected.has(rowId(r)) || picked.has(rowId(r))} onChange={e=>changeSelection(rowId(r),e.target.checked,i>prior)}/>
                   </td>
-                  <td>{r.order}{first&&<small>시작</small>}{last&&<small>{result.short?"마지막":"끝"}</small>}{boundary&&<small>중단</small>}</td>
-                  <td>{r.size??"—"}</td><th scope="row">{r.lot}</th>
+                  <td><div className="lot-order">
+                    <span>{r.order}</span>
+                    <span className="lot-markers">
+                      {first && <span className="lot-current">현재</span>}
+                      {last && <span className={result.short?"lot-short":"lot-target"}>{result.short?"마지막":"목표"}</span>}
+                      {boundary && <span>중단</span>}
+                    </span>
+                  </div></td>
+                  <td>{newSize?<span className="lot-size-change">{r.size}</span>:r.size??"—"}</td>
+                  <th scope="row">{r.lot}</th>
                   <td className={changed?"lot-spec is-changed":"lot-spec"}>{r.spec}</td>
-                  <td>{arrow ? <span className="lot-temp" data-direction={arrow==="↑"?"up":"down"} title={"직전 "+items[i-1].temperature+" → "+r.temperature}>
-                    {arrow} {r.temperature}</span> : r.temperature??"—"}</td>
+                  <td><Temperature previous={items[i-1]} row={r}/></td>
                   <td>{fmt(r.count)}</td><td>{used?fmt(r.take):"—"}</td><td title={r.take?"이 행의 추출 예정분 중 마지막 본을 꺼낼 예상 시각":undefined}>{initial?"—":lastExtraction(plan,now,r)}</td><td>{used?fmt(r.left):"—"}</td>
                 </tr>;
               })}</tbody>
@@ -584,8 +602,8 @@ function DesktopLots({plan,now,progress,header,children}) {
               title="추출 완료 후 20본이 더 지나면 숨깁니다. 복원한 LOT의 실제 잔량을 입력하세요." onClick={restore}>이전 LOT 복원 ({hidden.size})</button>
             <b>전체 {fmt(items.length)}행 · 합계 {fmt(sum)}본</b>
             <div className="lot-actions lot-nav">
-              <button type="button" disabled={!start} onClick={()=>jump(start)}>시작 줄</button>
-              <button type="button" disabled={!result?.stop} onClick={()=>jump(result.stop.order)}>마지막 줄</button>
+              <button type="button" disabled={!start} onClick={()=>jump(start)}>현재 줄</button>
+              <button type="button" disabled={!result?.stop} onClick={()=>jump(result.stop.order)}>{result?.short?"마지막 줄":"목표 줄"}</button>
             </div>
             <span className="lot-state">{initial ? current.load===initial.limit ? "장표 범위 끝 · 초기 장입 멈춤" :
               initial.paused ? "초기 장입 중지" : "초기 장입 · 다음 "+(60-initial.credit)+"초" : empty ? "로내 추정 0본 · 장입 재개 대기" : halt ? "기준점 재설정 필요" : linked ? (!progress.auto?"계산기 일시정지 · 연동 대기":filling?"분당 1본 보충 · 다음 "+(60-(current.credit??0))+"초":current.gaps && !stopped?"공로 도착까지 "+current.gaps[0].ahead+"본":"추출 완료 예상 본수만 차감") :
