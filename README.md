@@ -6,7 +6,9 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 
 ## 빠른 사용 / Quick start
 
-- **PC 장입 장표 / PC LOT schedule · v0.2.7-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.7-pc/semi-finished-steel-charge-calculator-v0.2.7-pc.html)
+- **PC 장입 장표 / PC LOT schedule · v0.2.8-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.8-pc/semi-finished-steel-charge-calculator-v0.2.8-pc.html)
+- **생산기한일**은 엑셀에서 같은 이름의 열을 읽거나 LOT 수동 생성 시 입력합니다. PC 날짜 기준으로 8~15일 전은 노랑, 1~7일 전은 주황, 당일은 빨강(D-Day), 초과는 진한 빨강(D+일수)으로 표시합니다. 기한은 장입 순서와 계산 결과에 영향을 주지 않습니다.
+- **Production deadline** comes from the optional 생산기한일 column or manual LOT entry. The PC's local date determines the countdown. Yellow means 8–15 days left, orange 1–7 days, red due today, and dark red overdue. Deadlines do not affect the sequence or calculations.
 - 자동차감 연동 중에는 최초 잔량 입력부터 각 LOT의 마지막 본 이후 20본 이상 추출된 행만 표와 선택 목록에서 숨깁니다. 잔량 보정 시 다시 계산하며 연동을 끄면 모두 표시합니다. **이전 LOT 복원**으로 한 행씩 되살리고 실제 잔량을 입력하세요. 주문치수가 바뀐 첫 행은 연보라색으로, 재질이 바뀐 첫 행은 굵게, 추출온도는 상승(빨강 ↑)과 하락(파랑 ↓)으로 표시합니다.
 - From the first confirmed count, linked mode hides a row in both lists once 20 more pieces have been extracted after its last piece. Corrections recalculate visibility. Turning the link off shows all rows. Use **이전 LOT 복원** to restore the latest one and enter its actual remaining count. Lavender marks a new order size. Bold marks a new grade. Red ↑ and blue ↓ show temperature changes.
 - 장표에서 LOT 수동 생성·이동·분할과 이전 행 삭제가 가능합니다. 연노랑은 최대 56본 기준 로내 추정 구간입니다. / Add, move or split LOTs and delete prior rows. Pale yellow shows estimated furnace contents (up to 56 pieces).

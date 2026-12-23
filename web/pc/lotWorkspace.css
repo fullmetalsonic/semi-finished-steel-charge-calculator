@@ -46,29 +46,51 @@
 .lot-panel p.lot-warning {padding:8px 12px}
 .lot-summary.lot-warning,.lot-outcome.lot-warning {border-color:var(--amber)}
 .lot-table {overflow:auto;min-height:0;border:1px solid var(--line);scroll-padding-top:45px}
-.lot-table table {width:100%;border-spacing:0;table-layout:fixed}
-.lot-table th,.lot-table td {padding:4px 10px;line-height:22px;text-align:center;border-bottom:1px solid var(--line);overflow-wrap:anywhere;word-break:normal}
+.lot-table table {width:100%;min-width:1030px;border-spacing:0;table-layout:fixed}
+.lot-table th,.lot-table td {padding:4px;font-variant-numeric:tabular-nums;line-height:22px;text-align:center;border-bottom:1px solid var(--line);overflow-wrap:anywhere;word-break:normal}
 .lot-table thead th {position:sticky;top:0;background:#eaf0f8;color:#394e69;font-size:14px}
-.lot-table thead th:nth-child(4),.lot-table thead th:nth-child(5) {width:21%}
-@media(min-width:721px) {
-  .lot-table th,.lot-table td {padding-inline:8px;font-variant-numeric:tabular-nums}
-  .lot-table thead th:nth-child(2) {width:9%}
-  .lot-table thead th:nth-child(4) {width:13%}
-  .lot-table thead th:nth-child(8) {width:11%}
-  .lot-table thead th:nth-child(3) {width:9%}
-  .lot-table thead th:last-child {width:10%}
-  .lot-table tbody th {padding-inline:3px}
-  .lot-table thead th:nth-child(5),.lot-table thead th:nth-child(9) {width:13%}
-  .lot-table thead th:nth-child(6) {width:11.5%}
-  .lot-table :is(th,td):nth-child(6) {padding-inline:4px}
+/* Keep the date and countdown together, independent of the row highlights. */
+.lot-table thead th:nth-child(2) {width:8.5%}
+.lot-table thead th:nth-child(3),.lot-table thead th:nth-child(10) {width:8%}
+.lot-table thead th:is(:nth-child(4),:nth-child(5),:nth-child(8)) {width:10%}
+.lot-table thead th:nth-child(6) {width:11%}
+.lot-table thead th:nth-child(9) {width:12%}
+.lot-table thead th:last-child {width:202px}
+@media(min-width:1401px) {
+  .lot-table thead th:nth-child(2) {width:7.5%}
+  .lot-table thead th:nth-child(3) {width:7.25%}
+  .lot-table thead th:nth-child(4) {width:9.25%}
+  .lot-table thead th:nth-child(5) {width:12.5%}
+  .lot-table .lot-order {grid-template-columns:33% 67%}
 }
+.lot-table tbody th {padding-inline:3px}
+.lot-deadline {
+  display:inline-grid;grid-template-columns:6.1em 3.7em;gap:5px;align-items:center;
+  vertical-align:top;line-height:22px;padding:0 6px;border-radius:4px;
+  white-space:nowrap;font-size:14px
+}
+.lot-deadline time {text-align:center;font-weight:500}
+.lot-deadline > span {font-weight:700;text-align:center}
+.lot-deadline[data-long] > span {font-size:12px;letter-spacing:-.025em}
+.lot-deadline[data-tone="normal"] > span {color:#50647c;font-weight:500}
+.lot-deadline[data-tone="near"] {background:#ffeb89;color:#654900}
+.lot-deadline[data-tone="soon"] {background:#ffdfb8;color:#883707}
+.lot-deadline[data-tone="today"] {background:#ffdad9;color:#ab101b}
+.lot-deadline[data-tone="late"] {background:#9f1826;color:white}
+.lot-date-error {color:#8b3900;font-weight:600}
 .lot-table .lot-pick {width:40px;padding:0}
 .lot-pick input {display:block;margin:auto;width:17px;height:17px;accent-color:#174ea6;cursor:pointer}
 .lot-pick input:disabled {opacity:.45;cursor:default}
 .lot-table tr:has(.lot-pick input:checked) td,.lot-table tr:has(.lot-pick input:checked) th[scope=row] {background:#e7effc;color:#24466f}
-.lot-table th[scope=row] {
-  font-family:"Courier New",Courier,monospace;font-weight:700;font-variant-ligatures:none
+.lot-table th[scope=row] {font-weight:600}
+.lot-code {
+  display:inline-block;font-kerning:none;
+  vertical-align:top;white-space:nowrap
 }
+.lot-code > span {display:inline-flex;justify-content:center;width:.748em}
+.lot-code > span:nth-child(n+4) {width:.635em}
+.lot-code [data-wide="W"] {transform:scaleX(.8)}
+.lot-code [data-wide="M"] {transform:scaleX(.88)}
 .lot-table :is(th,td):nth-child(2) {padding-inline:2px}
 .lot-order {display:grid;grid-template-columns:40% 60%;align-items:center}
 .lot-markers {display:flex;gap:2px 5px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700;line-height:16px}
@@ -99,7 +121,6 @@
   .lot-outcome span {font-size:14px}
   .lot-table th,.lot-table td {font-size:13px;padding:8px 2px}
   .lot-table thead th {font-size:12px}
-  .lot-table thead th:nth-child(4),.lot-table thead th:nth-child(5) {width:20%}
 }
 
 /* The slot exists even when no sheet is loaded. Its content cannot resize the plan. */
@@ -203,7 +224,6 @@
   .lot-controls > label:first-child span {display:none}
   .lot-furnace {grid-column:1/3;justify-content:flex-start}
   .lot-jumps {grid-column:3/5;justify-self:end}
-  .lot-table table {min-width:820px}
   .lot-table th,.lot-table td {padding-inline:3px;font-size:14px}
 }
 @media(max-width:560px) {
@@ -278,8 +298,8 @@
   .lot-jumps button {padding-inline:4px}
 }
 @media(min-width:721px) and (max-width:1400px) {
-  .lot-table thead th:nth-child(4) {width:14%}
-  .lot-table thead th:nth-child(3) {width:8%}
+  .lot-table thead th:last-child {width:176px}
+  .lot-table thead th:nth-child(8) {width:9%}
   .lot-table tbody th {font-size:14px}
 }
 .lot-furnace {display:flex;align-items:center;gap:8px}

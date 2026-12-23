@@ -2,7 +2,7 @@
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.7-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.8-pc.html").href;
 const {sample,line}=require("./lot-fixture.cjs");
 (async()=>{
   const b=await chromium.launch({channel:"chrome"});
@@ -94,7 +94,7 @@ const {sample,line}=require("./lot-fixture.cjs");
       console.log("PASS",width,"LOT arrows, rapid clicks, limits, reselect, keys, direct edits, summary");
       assert.match(await outcome(),/53번 · LOT DEMO-02 · 행 전체 28본 중 14본까지/);
       assert.equal(await p.locator(".lot-table tbody tr").count(),5);
-      assert.deepEqual(await p.locator('[data-order="53"] td').allTextContents(),["","53목표","—","가상-A","—","28","14","18:25:00","14"]);
+      assert.deepEqual(await p.locator('[data-order="53"] td').allTextContents(),["","53목표","—","가상-A","—","28","14","18:25:00","14","—"]);
       await shot("view");
       await tab(0);await shot("calc");
       assert.equal(await p.locator(".lot-summary").count(),1);
@@ -115,8 +115,8 @@ const {sample,line}=require("./lot-fixture.cjs");
       await tab(1);
       await paste(sample.replace(line(54,"DEMO-04","가상-B",60,99),line(54,"DEMO-04","가상-B",8,99)).replace("\t153\t","\t101\t"));
       await select(53);await remain(4);
-      assert.deepEqual(await p.locator('[data-order="54"] td').allTextContents(),["","54","—","가상-B","—","8","8","18:19:00","0"]);
-      assert.deepEqual(await p.locator('[data-order="55"] td').allTextContents(),["","55목표","—","가상-C","—","12","6","18:25:00","6"]);
+      assert.deepEqual(await p.locator('[data-order="54"] td').allTextContents(),["","54","—","가상-B","—","8","8","18:19:00","0","—"]);
+      assert.deepEqual(await p.locator('[data-order="55"] td').allTextContents(),["","55목표","—","가상-C","—","12","6","18:25:00","6","—"]);
       assert.match(await outcome(),/55번 .*행 전체 12본 중 6본까지/);
       assert.deepEqual(await p.locator("tbody .lot-spec").evaluateAll(cells=>cells.map(el=>getComputedStyle(el).fontWeight)),["400","400","400","800","800"]);
       await shot("two-changes");

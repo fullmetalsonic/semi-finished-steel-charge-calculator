@@ -2,7 +2,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const {sample,line}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.7-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.8-pc.html").href;
 const sheet=[...sample.split("\r\n").slice(0,3),...Array.from({length:100},(_,i)=>line(i+1,"DEMO-"+String(i+1).padStart(3,"0"),"TEST-A",1,51))].join("\r\n");
 // Paste a synthetic 24-column Excel selection. Only Q is discharge temperature.
 const withTemperature=sheet.split("\r\n").map((row,i)=>{
@@ -48,12 +48,12 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
    for(const [data,size] of [[withTemperature,"Ø 35.0"],[restored,"Ø 35.0"],[original.replace("생산치수","주문치수"),"—"],[original,"Ø 35.0"]]){
      await p.click("#lot-tab-1");await paste(data);await set(1);
      assert.deepEqual(await p.locator("tbody tr:first-child > *").allTextContents(),
-       ["","1현재",size,"DEMO-001","TEST-A","1,210.0 ℃","1","1","18:06:00","0"]);
+       ["","1현재",size,"DEMO-001","TEST-A","1,210.0 ℃","1","1","18:06:00","0","—"]);
      assert.equal(await p.innerText(".lot-outcome"),outcome);
    }
    assert.equal(await p.innerText("tbody tr:nth-child(2) td:nth-child(3)"),"—");
    assert.equal(await p.innerText(".lot-outcome"),outcome);
-   assert.deepEqual(await p.locator("thead th").allTextContents(),["","순서","주문치수","LOT","재질","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수"]);
+   assert.deepEqual(await p.locator("thead th").allTextContents(),["","순서","주문치수","LOT","재질","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수","생산기한일"]);
    assert.equal(await p.innerText("tbody tr:nth-child(3) td:nth-child(3)"),"22.5");
    assert.deepEqual((await p.locator("tbody td:nth-child(6)").allTextContents()).slice(1,4),["—","—","1190"]);
    const shown=await measure();

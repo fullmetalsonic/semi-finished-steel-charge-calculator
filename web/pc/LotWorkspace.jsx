@@ -1,11 +1,26 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { parseLots, allocateLots, parseCount, extractionAt, sizeChanged, temperatureChange } from "./lotSchedule.js";
+import { parseLots, allocateLots, parseCount, extractionAt, localDay, deadlineStatus, sizeChanged, temperatureChange } from "./lotSchedule.js";
 import { clock } from "./ProductionPlan.jsx";
 import { manualPosition, updateHidden, restoreLot, chooseLot, followLots, rowId, remapPosition, editLots, canUndo, furnaceLots, capacity, emptyStart, fillInitial, stopCharging, resumeCharging, correctionLimit, planRemaining } from "./lotProgress.js";
 import "./lotWorkspace.css";
 
 const tabs = ["잔량 계산기","장표 입력","장표 보기"];
 const fmt = new Intl.NumberFormat("ko-KR").format;
+function LotCode({lot}) {
+  if (!/^[A-Za-z]{3}\d{3}$/.test(lot)) return lot;
+  return <span className="lot-code">{[...lot].map((ch,i)=>
+    <span key={i} data-wide={ch==="W" || ch==="M"?ch:undefined}>{ch}</span>)}</span>;
+}
+
+function Deadline({deadline,today}) {
+  if (deadline===undefined) return "—";
+  if (!deadline) return <span className="lot-date-error">날짜 확인</span>;
+  const {tone,label}=deadlineStatus(deadline.day-today);
+  return <span className="lot-deadline" data-tone={tone} data-long={label.length>6 || undefined}>
+    <time dateTime={deadline.date}>{deadline.date}</time>{" "}<span>{label}</span>
+  </span>;
+}
+
 function Temperature({previous,row}) {
   if (!row.temperature) return "—";
   const arrow=temperatureChange(previous,row);
@@ -161,7 +176,8 @@ function AddLot({items,hidden,locked,notice,onApply,onCancel}) {
       <label>재질<input name="spec" required spellCheck={false}/></label>
       <label>본수<input name="count" required inputMode="numeric" placeholder="1본 이상"/></label>
       <label>주문치수 (선택)<input name="size" placeholder="예시  Ø 22"/></label>
-      <label className="lot-wide">추출온도 (선택)<input name="temperature" inputMode="decimal" placeholder="예시  1180 ℃"/></label>
+      <label>추출온도 (선택)<input name="temperature" inputMode="decimal" placeholder="예시  1180 ℃"/></label>
+      <label>생산기한일 (선택)<input name="deadline" type="date"/></label>
       {notice && <p className="lot-wide lot-warning" role="alert">{notice}</p>}
       <div className="lot-wide lot-actions">
         <button type="button" onClick={onCancel}>취소</button>
@@ -173,6 +189,7 @@ function AddLot({items,hidden,locked,notice,onApply,onCancel}) {
 
 function DesktopLots({plan,now,progress,header,children}) {
   const {quantity}=plan;
+  const today=localDay(now);
   const [tab,setTab]=useState(0);
   const [items,setItems]=useState([]);
   const [history,setHistory]=useState([]);
@@ -558,7 +575,7 @@ function DesktopLots({plan,now,progress,header,children}) {
                     onChange={e=>{setPicked(new Set());setSelected(new Set(e.target.checked?deletable.map(rowId):[]));}}/>
                 </th>
                 <th scope="col"><div className="lot-order"><span>순서</span></div></th>
-                {["주문치수","LOT","재질","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
+                {["주문치수","LOT","재질","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수","생산기한일"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
               <tbody>{(result?.rows??items).map((r,i)=>{
                 if (hidden.has(rowId(r))) return null;
                 const first=String(r.order)===start, last=r.order===result?.stop?.order;
@@ -588,10 +605,11 @@ function DesktopLots({plan,now,progress,header,children}) {
                     </span>
                   </div></td>
                   <td>{newSize?<span className="lot-size-change">{r.size}</span>:r.size??"—"}</td>
-                  <th scope="row">{r.lot}</th>
+                  <th scope="row"><LotCode lot={r.lot}/></th>
                   <td className={changed?"lot-spec is-changed":"lot-spec"}>{r.spec}</td>
                   <td><Temperature previous={items[i-1]} row={r}/></td>
                   <td>{fmt(r.count)}</td><td>{used?fmt(r.take):"—"}</td><td title={r.take?"이 행의 추출 예정분 중 마지막 본을 꺼낼 예상 시각":undefined}>{initial?"—":lastExtraction(plan,now,r)}</td><td>{used?fmt(r.left):"—"}</td>
+                  <td><Deadline deadline={r.deadline} today={today}/></td>
                 </tr>;
               })}</tbody>
             </table>

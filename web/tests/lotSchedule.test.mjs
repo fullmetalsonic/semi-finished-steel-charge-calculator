@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseLots,allocateLots,sizeChanged} from "../pc/lotSchedule.js";
+import {parseLots,allocateLots,sizeChanged,manualLot,deadlineStatus,localDay} from "../pc/lotSchedule.js";
+import {editLots} from "../pc/lotProgress.js";
 const row=(lot,spec,g,h,n)=>["","30",lot,spec,"x","y",g,h,n,"",""].join("\t");
 const data=["장입 Schedule",'"최종\n편성일시"',["번호","주문치수","Lot번호","규격약호","C성분","Mn성분","본수","편성본수",'"장입\n순서"',"모델","저장위치"].join("\t"),row("PRE","ABC",50,1,1),row("0012","ABC",15,10,2),row("0012","ABC",18,5,3),row("123","XYZ",9,9,4),"합계\t\t\t\t\t\t92"].join("\r\n");
 test("full Excel paste detects header, keeps LOT as text and uses G",()=>{const r=parseLots(data);assert.equal(r[1].lot,"0012");assert.equal(r[2].count,18);assert.equal(r.length,4);});
@@ -131,4 +132,45 @@ test("주문치수는 연속된 두 행의 실제 치수가 다를 때만 강조
   assert.deepEqual(sheet.map(row=>row.size??""),sizes);
   assert.equal(sizeChanged(sheet[0],sheet[3]),false);
   assert.deepEqual(allocateLots(sheet,"1","10",21).stop.order,3);
+});
+
+const dueSheet=(date,header='"생산\n기한일"',extra="기타")=>[
+  "가상 장표","편성일시",
+  ["번호","주문칫수","Lot번호","재질","","","본수","편성본수","장입순서",...Array(7).fill(""),"추출온도","","",header,extra],
+  ["","25","ABC000","A","","",19,99,1,...Array(7).fill(""),980,"","2030-01-01",date,"2030-02-02"]
+].map(r=>Array.isArray(r)?r.join("\t"):r).join("\r\n");
+
+test("T열 생산기한일은 이름으로 읽고 추출 예정과 G열 본수는 그대로",()=>{
+  for (const date of ["2028-02-29","20280229","2028/2/29","2028. 2. 29.","2028년 2월 29일"]) {
+    const [r]=parseLots(dueSheet(date));
+    assert.deepEqual([r.deadline.date,r.count,r.temperature,r.size],["2028-02-29",19,"980","25"]);
+    assert.equal(allocateLots([r],"1","8",6).stop.left,2);
+  }
+  const [other]=parseLots("생산 기한 일\tlot번호\t재질\t본수\t장입순서\n2027-01-01\tBBX399\tB\t12\t1");
+  assert.equal(other.deadline.date,"2027-01-01");
+});
+test("기한 열 누락·중복·빈 값은 추정하지 않으며 잘못된 날짜는 구분",()=>{
+  for (const sheet of [dueSheet("20261223","납기일"),dueSheet("20261223","생산기한일","생산 기한일"),dueSheet(""),dueSheet("—")])
+    assert.equal(parseLots(sheet)[0].deadline,undefined);
+  for (const date of ["2027-02-29","2026/13/01","2026-04-31","12/1/26","230109","=NOW()","#REF!"])
+    assert.equal(parseLots(dueSheet(date))[0].deadline,null);
+});
+test("D-day는 현지 달력 기준 자정·연말·윤일과 단계 경계를 지킨다",()=>{
+  const day=(y,m,d,h=0,min=0)=>localDay(new Date(y,m-1,d,h,min).getTime()/1000);
+  const due=parseLots(dueSheet("20270101"))[0].deadline.day;
+  assert.equal(due-day(2026,12,31,23,59),1);
+  assert.equal(due-day(2027,1,1),0);
+  assert.equal(day(2028,3,1)-day(2028,2,28),2);
+  assert.equal(day(2026,3,9)-day(2026,3,8),1);
+  for (const [days,tone,label] of [[16,"normal","D-16"],[15,"near","D-15"],[8,"near","D-8"],[7,"soon","D-7"],[1,"soon","D-1"],[0,"today","D-Day"],[-1,"late","D+1"],[-30,"late","D+30"]])
+    assert.deepEqual(deadlineStatus(days),{tone,label});
+});
+test("수동 입력·분할·이동해도 기한은 해당 LOT와 함께 이동",()=>{
+  const fields={lot:"ZZZ888",spec:"B",count:"20",size:"",temperature:"",deadline:"2027-01-01"};
+  assert.throws(()=>manualLot({...fields,deadline:"2027-02-29"}),/생산기한일/);
+  const items=[...parseLots(dueSheet("20261223")),{...manualLot(fields),order:2},{...manualLot({...fields,deadline:""}),order:3}];
+  const point={start:"1"};
+  const split=editLots(items,point,{kind:"split",id:2,value:7},0).next;
+  const moved=editLots(split,point,{kind:"move",ids:[3],slot:1},1).next;
+  assert.deepEqual(moved.map(r=>[r.count,r.deadline?.date]),[[19,"2026-12-23"],[20,undefined],[7,"2027-01-01"],[13,"2027-01-01"]]);
 });
