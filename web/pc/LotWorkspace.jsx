@@ -556,23 +556,21 @@ function DesktopLots({plan,now,progress,header,children}) {
                 const arrow=temperatureChange(items[i-1],r);
                 const destination=moving && r.order>locked && !picked.has(rowId(r));
                 const boundary=result?.limit?.order===r.order;
-                const amount=inside.get(r.order);
-                const partial=amount && amount<r.count;
                 return <tr key={rowId(r)} data-order={r.order} data-moved={moved?.has(rowId(r)) || undefined}
                   {...(destination && {
                     tabIndex:0, "data-insert":"before",title:"행 위쪽은 앞에, 아래쪽은 뒤에 삽입 · Enter 앞 / Shift+Enter 뒤",
                     onMouseMove:e=>{e.currentTarget.dataset.insert=insertSide(e);},
                     onClick:e=>editHistory("move",null,i+Number(insertSide(e)==="after")),
                     onKeyDown:e=>{if (e.key==="Enter") {e.preventDefault();editHistory("move",null,i+Number(e.shiftKey));}}
-                  })} data-inside={amount} className={boundary?"lot-limit":last?"lot-end":first?"lot-start":r.state==="before"?"lot-before":""}>
+                  })} data-inside={inside.get(r.order)} className={boundary?"lot-limit":last?"lot-end":first?"lot-start":r.state==="before"?"lot-before":""}>
                   <td className="lot-pick">
                     <input type="checkbox" aria-label={r.order+(i<prior?"번 삭제 선택":"번 이동·분할 선택")}
                       disabled={!position || !!initial || i===prior || !!editor || (i<prior && picked.size>0) || (i>prior && (r.order<=lastCharged?.order || selected.size>0))}
                       checked={selected.has(rowId(r)) || picked.has(rowId(r))} onChange={e=>changeSelection(rowId(r),e.target.checked,i>prior)}/>
                   </td>
                   <td>{r.order}{first&&<small>시작</small>}{last&&<small>{result.short?"마지막":"끝"}</small>}{boundary&&<small>중단</small>}</td>
-                  <td>{r.size??"—"}</td><th scope="row" title={amount?"로내 추정 "+amount+"본 / 행 전체 "+fmt(r.count)+"본":undefined}>{r.lot}
-                    {partial && <small className="lot-part">로내 {amount}<span>/{fmt(r.count)}</span>본</small>}</th><td className={changed?"lot-spec is-changed":"lot-spec"}>{r.spec}</td>
+                  <td>{r.size??"—"}</td><th scope="row">{r.lot}</th>
+                  <td className={changed?"lot-spec is-changed":"lot-spec"}>{r.spec}</td>
                   <td>{arrow ? <span className="lot-temp" data-direction={arrow==="↑"?"up":"down"} title={"직전 "+items[i-1].temperature+" → "+r.temperature}>
                     {arrow} {r.temperature}</span> : r.temperature??"—"}</td>
                   <td>{fmt(r.count)}</td><td>{used?fmt(r.take):"—"}</td><td title={r.take?"이 행의 추출 예정분 중 마지막 본을 꺼낼 예상 시각":undefined}>{initial?"—":lastExtraction(plan,now,r)}</td><td>{used?fmt(r.left):"—"}</td>

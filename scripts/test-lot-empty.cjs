@@ -3,7 +3,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const {sample,line}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL||pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.5-pc.html").href;
+const url=process.env.CALC_URL||pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.6-pc.html").href;
 const head=sample.split("\r\n").slice(0,3);
 const sheet=[...head,...Array.from({length:100},(_,i)=>line(i+1,"DEMO-"+(101+i),"TEST-"+String.fromCharCode(65+Math.floor(i/3)%3),[12,14,18,24,18][i%5],77))].map((r,i)=>{
   const cells=r.split("\t");
@@ -70,7 +70,9 @@ const epoch=Date.parse("2026-12-21T16:45:00+09:00");
   await tick(59);await level(0);await tick(60);await level(1);
   await tab(0);await tick(1812);await tab(2);await level(30);await layout(18);
   assert.equal(await p.inputValue("#lot-remaining"),"12");
-  assert.equal(await p.innerText('[data-order="3"] .lot-part'),"로내 4/18본");
+  assert.equal(await p.getAttribute('[data-order="3"]',"data-inside"),"4");
+  assert.deepEqual(await p.locator('[data-order="3"] th[scope=row]').evaluate(el=>
+    [el.textContent,el.title,getComputedStyle(el).textAlign,getComputedStyle(el).backgroundColor]),["DEMO-103","","center","rgb(255, 246, 191)"]);
   assert.equal(await p.innerText('[data-order="1"] td:nth-child(9)'),"—");
   await shot("start");
   await toggle();await tick(1912);await level(30);assert.equal(await p.innerText(".lot-charge"),"장입 재개");

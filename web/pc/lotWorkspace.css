@@ -246,7 +246,6 @@
   background:var(--inside);color:#604a09
 }
 .lot-legend {padding-inline:7px;border-radius:4px;font-weight:650}
-.lot-table .lot-part {white-space:nowrap;font-size:12px;padding-left:5px}
 .lot-table tr[data-inside]:has(input:checked) th[scope=row] {background:var(--inside)}
 .lot-editor {
   display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:6px 10px;
@@ -275,8 +274,6 @@
 @media(min-width:721px) and (max-width:1400px) {
   .lot-table thead th:nth-child(4) {width:14%}
   .lot-table thead th:nth-child(3) {width:8%}
-  .lot-table .lot-part span {display:none}
-  .lot-table .lot-part {font-size:11px;padding-left:4px}
   .lot-table tbody th {font-size:14px}
 }
 .lot-furnace {display:flex;align-items:center;gap:8px}
@@ -314,7 +311,6 @@
 @media(max-width:720px) {
   .lot-view .lot-table {min-height:100px}
   .lot-view .lot-table small {padding-left:0;white-space:normal}
-  .lot-view .lot-table .lot-part span {display:none}
   .lot-view .lot-table {scroll-padding-top:0}
   .lot-table .lot-pick {width:24px}
   .lot-view .lot-table th,.lot-view .lot-table td {padding-block:4px}
