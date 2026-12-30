@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { formatTime,formatNumber } from "../src/domain/format.js";
 import { run } from "../src/domain/timeline.js";
 import { Field } from "../src/components/Field.jsx";
@@ -19,6 +19,20 @@ function duration(n){
 
 export function ProductionPlan({plan,lang,t,now,base,modify,target,setTarget,lotSummary}) {
   const {rows,quantity,delta,stop,missing}=plan;
+  const [removed,setRemoved]=useState(null);
+  function removeLast(){
+    modify(s=>{
+      if (s.rows.length===1) return s;
+      setRemoved(s.rows.at(-1));
+      return {...s,rows:s.rows.slice(0,-1)};
+    });
+  }
+  function append(row){
+    setRemoved(null);
+    modify(s=>s.rows.length<3?{...s,rows:[...s.rows,row]}:s);
+  }
+  const undoText={ko:"삭제 취소",en:"Undo removal",zh:"撤销删除",id:"Urungkan",hi:"वापस लाएँ"};
+  const omitted={ko:"계산 제외",en:"Excluded",zh:"不计入",id:"Dikecualikan",hi:"शामिल नहीं"};
   const stage=i=>t("stage",{n:i+1});
   const fmt=n=>formatNumber(n,lang);
   const today=new Date(now*1000).toDateString()===plan.targetAt.toDateString();
@@ -48,8 +62,8 @@ export function ProductionPlan({plan,lang,t,now,base,modify,target,setTarget,lot
               <div className="auto">{t("auto")}<ToggleSwitch label={t("auto")} checked={base.auto}
                 onChange={()=>modify(s=>({...s,auto:!s.auto}))}/></div>
               <div className="actions">
-                <button className="remove" disabled={rows.length===1} onClick={()=>modify(s=>s.rows.length>1?{...s,rows:s.rows.slice(0,-1)}:s)}>− {t("remove")}</button>
-                <button className="add" disabled={rows.length===3} onClick={()=>modify(s=>s.rows.length<3?{...s,rows:[...s.rows,run()]}:s)}>＋ {t("add")}</button>
+                <button className="remove" disabled={rows.length===1} onClick={removeLast}>− {t("remove")}</button>
+                <button className="add" disabled={rows.length===3} onClick={()=>append(run())}>＋ {t("add")}</button>
               </div>
             </div>
             <div className="runs">
@@ -69,6 +83,9 @@ export function ProductionPlan({plan,lang,t,now,base,modify,target,setTarget,lot
                   <b className="end"><small>{t("finish")} </small>{clock(r.finish)}</b>
                 </div>
               </Fragment>)}
+              {removed && <button className="pc-restore-pitch" type="button" onClick={()=>append(removed)}>
+                ↶ {stage(rows.length)} {undoText[lang]}{removed.qty!=="" && " · "+removed.qty+" "+t("charges")}
+              </button>}
             </div>
             <div className="summary">
               <div>{t("remainingTime")}<b className="start">{duration(plan.duration)}</b></div>
@@ -86,7 +103,7 @@ export function ProductionPlan({plan,lang,t,now,base,modify,target,setTarget,lot
               {quantity!=null && plan.length>1 && <div className="split">{rows.slice(0,plan.length).map((r,i)=>
                 <span key={i}>{stage(i)} {r.mode==="done" && !r.needed?t("done"):i>stop?t("skip"):fmt(r.needed)+" "+t("charges")}</span>)}</div>}
             </div>
-            {plan.estimated && !missing && <div className="estimate">{t("estimate",{stage:stage(plan.length-1)})}</div>}
+            {plan.estimated && !missing && <div className="estimate">{t("estimate",{stage:stage(plan.length-1)})} · {rows.slice(plan.length).map((_,i)=>stage(plan.length+i)).join(", ")} {omitted[lang]}</div>}
             {early && <div className="stop">{t("stop",{stage:stage(stop),n:rows[stop].needed})}</div>}
             {delta!=null && <div className={"variance "+plan.tone}>{!early && stage(quantity ? stop : rows.length-1)+" "}{delta===0?t("exact"):t(delta>0?"shortage":"excess",{n:fmt(Math.abs(delta))})}</div>}
             <div className="weight">{t(delta==null?"additionalProduction":"difference")}

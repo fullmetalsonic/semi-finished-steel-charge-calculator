@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeAlarmThreshold } from "../src/domain/calculator.js";
 import { INITIAL_SETTINGS } from "../src/domain/defaultSettings.js";
 import { migrateStoredSettings } from "../src/domain/settingsMigration.js";
@@ -17,6 +17,23 @@ import { completedPieces } from "./lotProgress.js";
 
 const desktop = isLotDesktop(navigator, window);
 const seconds = () => Math.floor(Date.now()/1000);
+
+// A normal z-index cannot cover a native dialog in the browser top layer.
+function PriorityAlarm({children}) {
+  const ref=useRef(null);
+  useLayoutEffect(()=>{
+    const dialog=ref.current;
+    dialog.showModal();
+    return ()=>dialog.close();
+  },[]);
+  return <dialog className="pc-alarm" ref={ref} aria-labelledby="alarm-dialog-title"
+    onCancel={e=>e.preventDefault()}>{children}</dialog>;
+}
+
+const languageNote={
+  en:"LOT schedule is in Korean only", zh:"LOT 排程仅提供韩语",
+  id:"Jadwal LOT hanya dalam bahasa Korea", hi:"LOT शेड्यूल केवल कोरियाई में है"
+};
 
 export function App() {
   const [settings, setSettings] = useStoredState("steel-charge-pc-v1", INITIAL_SETTINGS, migrateStoredSettings);
@@ -117,7 +134,7 @@ export function App() {
     setSettings(s=>({...s,alarmOn:!s.alarmOn,acknowledgedAlarmCycle:null}));
   };
   return <div className="app-shell">
-    <div inert={active}>
+    <div>
       <LotWorkspace enabled={desktop} plan={plan} now={now} progress={{completed,completedNow,completedAt,auto:base.auto}} header={<>
         <div className="app-name">
           <h1>{t("appTitle")}</h1>
@@ -130,12 +147,13 @@ export function App() {
         <footer className="app-footer">
           <AlarmSettings t={t} threshold={threshold} alarmOn={settings.alarmOn}
             onThresholdChange={alarmThreshold=>setSettings(s=>({...s,alarmThreshold}))} onToggle={toggleAlarm}/>
+          {desktop && languageNote[lang] && <small className="pc-language-note">{languageNote[lang]}</small>}
           <LanguageSelector mode={settings.languageMode} onChange={languageMode=>setSettings(s=>({...s,languageMode}))} t={t}/>
         </footer>
         </>}
       </LotWorkspace>
     </div>
-    {active && <AlarmDialog alert={{quantity,threshold,targetAt}} language={lang} t={t}
-      onConfirm={()=>{setOpenCycle(null);window.desktopBridge?.clearAlarmAttention?.();}}/>}
+    {active && <PriorityAlarm><AlarmDialog alert={{quantity,threshold,targetAt}} language={lang} t={t}
+      onConfirm={()=>{setOpenCycle(null);window.desktopBridge?.clearAlarmAttention?.();}}/></PriorityAlarm>}
   </div>;
 }

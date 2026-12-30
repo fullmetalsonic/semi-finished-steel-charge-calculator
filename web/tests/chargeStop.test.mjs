@@ -129,3 +129,94 @@ test("replenishment alone reaches the boundary, pause freezes its partial minute
   assert.equal(level(done),51);
   assert.equal(level(followLots(sheet,done,56,2000)),51);
 });
+
+// Cancelled work orders are removed by stable row identity, not by LOT text.
+const remove=(data,p,ids,cancelStop=false)=>{
+  const edit=editLots(data,p,{kind:"delete",ids,future:true,cancelStop},0);
+  return {...edit,point:remapPosition(data,edit.next,p)};
+};
+test("only entirely uncharged future rows may be deleted, including non-adjacent rows",()=>{
+  const p=start();
+  for (const ids of [[2],[3],[5],[6,5],[1,6],[1],[999],[]]) assert.throws(()=>remove(sheet,p,ids));
+  for (const remaining of ["","x","21"]) assert.throws(()=>remove(sheet,{...p,remaining},[8]));
+  const {next,point,entry}=remove(sheet,p,[6,8,10]);
+  assert.deepEqual(point,p);
+  assert.deepEqual(next.slice(4,8).map(r=>[r.order,r.sourceOrder]),[[5,5],[6,7],[7,9],[8,11]]);
+  assert.deepEqual(furnaceLots(next,point),furnaceLots(sheet,p));
+  assert.equal(canUndo(entry,point,next),true);
+  const rollover=followLots(next,point,70);
+  assert.deepEqual([rollover.start,rollover.remaining,rollover.anchor],["6","20",70]);
+  assert.equal(canUndo(entry,rollover,next),false);
+  assert.throws(()=>remove(sheet,step(p,150),[6]),/로내/);
+  assert.throws(()=>remove(sheet,step(p,910),[6]));
+});
+
+test("deleting before a reservation keeps its LOT and ordinal, reforecasts and undoes without rewinding",()=>{
+  const p={...stopCharging(sheet,start(),end(9,14)),comparison:{target:1000,delta:44}};
+  const {next,point,entry}=remove(sheet,p,[6,8]);
+  assert.deepEqual(point.reservation,end(9,14));
+  assert.equal(point.comparison.delta,4);
+  assert.equal(stopDistance(next,point,point.reservation),104);
+  const m=plan([run(10,200)]);
+  assert.equal(stopForecast(m,0,point,104).stopAt,480);
+  const progressed=followLots(next,point,14,140,true,n=>10*n);
+  assert.ok(canUndo(entry,progressed,next));
+  const restored=remapPosition(next,entry.before,progressed);
+  assert.deepEqual(restored,step(p,140));
+  assert.equal(canUndo(entry,followLots(next,point,15),next),false);
+  for (const n of [47,48,49,104,145]) {
+    const q=followLots(next,point,n,n*10,true,k=>k*10);
+    assert.deepEqual(q.reservation??q.stop,end(9,14));
+    assert.equal(q.stopAt,n>=48?480:undefined);
+    assert.equal(level(q,next),Math.min(56,Math.max(104-n,0)));
+    if(n>=104) assert.equal(q.emptyAt,1040);
+  }
+  assert.deepEqual(remove(sheet,p,[10,11]).point,p);
+});
+
+test("cancelling the reserved LOT is explicit and undo cannot rearm it or bypass a reached stop",()=>{
+  const p={...stopCharging(sheet,start(),end(7,12)),comparison:{target:300,delta:1}};
+  assert.throws(()=>remove(sheet,p,[7]),/예약/);
+  const {next,point,entry}=remove(sheet,p,[6,7],true);
+  assert.deepEqual(point,start());
+  assert.deepEqual(remapPosition(next,entry.before,point),start());
+  assert.equal(level(followLots(next,point,100),next),56);
+  assert.throws(()=>remove(sheet,step(p,360),[7],true),/로내/);
+  const hit=step(p,360);
+  assert.deepEqual(remove(sheet,hit,[8]).point,hit);
+});
+
+test("a stopped furnace and a moving gap keep load, fill credit and arrival across a deletion",()=>{
+  const stopped=step(stopCharging(sheet,start()),60);
+  const revised=remove(sheet,stopped,[6,8]);
+  assert.equal(level(revised.point,revised.next),50);
+  assert.deepEqual(revised.point.stop,stopped.stop);
+  const gap=resumeCharging(sheet,stopped,6,true,false,60);
+  const p=stopCharging(sheet,gap,end(10,7));
+  const {point,next}=remove(sheet,p,[6,8]);
+  assert.deepEqual(point.gaps,gap.gaps);
+  const advanceTo=t=>followLots(next,point,t/10,t,true,n=>(6+n)*10);
+  assert.equal(level(advanceTo(610),next),50);
+  assert.equal(advanceTo(610).credit,50);
+  assert.equal(level(advanceTo(620),next),51);
+  const hit=advanceTo(660);
+  assert.equal(hit.stopAt,660);
+  assert.deepEqual(hit.stop,end(10,7));
+  assert.equal(level(hit,next),51);
+  assert.equal(level(advanceTo(1170),next),0);
+  const paused={...point,anchor:null};
+  assert.deepEqual(followLots(next,paused,99,990),paused);
+});
+
+test("duplicate LOTs, split IDs, missing numbers and non-one starting order survive future deletion",()=>{
+  const data=sheet.slice(0,10).map((r,i)=>({...r,lot:"SAME",order:10+i+Number(i>7)}));
+  const p={...start(),start:"11"};
+  const split=editLots(data,p,{kind:"split",id:15,value:5},0).next;
+  const {next,point}=remove(split,p,[-1,16]);
+  assert.deepEqual(next.map(r=>r.order),[10,11,12,13,14,15,16,18,19]);
+  assert.equal(next[5].count,5);
+  assert.deepEqual(point,p);
+  assert.match(followLots(next,point,95).halt,/17번 누락/);
+  const short=remove(sheet,p,[...sheet.slice(14).map(r=>r.order)]);
+  assert.match(followLots(short.next,short.point,70).halt,/장표 끝/);
+});

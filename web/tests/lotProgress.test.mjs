@@ -126,7 +126,7 @@ test("로내 추정은 현재 잔량부터 최대 56본, 0본은 건너뛰고 �
 
 test("분할 뒤 앞뒤 삽입·삭제·복원, 동일 LOT의 규격/치수/온도와 합계 보존",()=>{
   const before=rows.map(r=>({...r,lot:"TEST",size:"Ø 30",temperature:"1200"}));
-  const point=on(2);
+  const point={...on(2),load:2}; // Only the current row is in the furnace.
   const split=editLots(before,point,{kind:"split",id:13,value:3},0);
   const part=split.next[4];
   assert.equal(part.count,5);
@@ -149,20 +149,20 @@ test("분할 뒤 앞뒤 삽입·삭제·복원, 동일 LOT의 규격/치수/온�
   const remapped=remapPosition(final,del.next,later);
   assert.equal(remapped.remaining,later.remaining);
   assert.deepEqual(remapPosition(del.next,del.entry.before,remapped),later);
-  assert.equal(canUndo(again.entry,later),false);
-  assert.equal(canUndo(moved.entry,point),true);
-  assert.equal(canUndo(moved.entry,{...point,start:"11"}),false);
+  assert.equal(canUndo(again.entry,later,final),false);
+  assert.equal(canUndo(moved.entry,point,moved.next),true);
+  assert.equal(canUndo(moved.entry,{...point,start:"11"},moved.next),false);
   assert.deepEqual(before.map(r=>r.count),[5,3,0,8,4]);
 });
 
 test("현재·이전 행, 잘못된 분할, 누락 구간 이동을 거부하고 분할 후에도 누락 유지",()=>{
   const sheet=rows.filter(r=>r.order!==12);
-  const point=on(1);
+  const point={...on(1),load:1};
   for(const action of [
     {kind:"move",ids:[10],slot:1},{kind:"move",ids:[11],slot:0},{kind:"move",ids:[11],slot:3},
     {kind:"delete",ids:[11]},{kind:"split",id:10,value:1},
     ...[0,1.5,3,4,NaN].map(value=>({kind:"split",id:11,value}))
-  ])assert.throws(()=>editLots(sheet,point,action,0));
+  ])assert.throws(()=>editLots(sheet,action.kind==="delete"?on(1):point,action,0));
   const {next}=editLots(sheet,point,{kind:"split",id:11,value:1},0);
   assert.deepEqual(next.map(r=>r.order),[10,11,12,14,15]);
   assert.equal(allocateLots(next,"10","1",9).short,5);
@@ -290,7 +290,7 @@ test("수동 생성 · 첫 행, 중간, 맨 끝, 고유 행 ID, 롤오버, 취�
   assert.equal(first.next[0].order,1);
   assert.ok(canUndo(first.entry,blank,first.next));
   const second=add(first.next,blank,1,1);
-  const active={...on(2,4),start:"1"};
+  const active={...on(2,4),start:"1",load:2};
   const third=add(second.next,active,1,2);
   assert.deepEqual(third.next.map(rowId),[-1,-3,-2]);
   assert.deepEqual(third.next.map(r=>r.order),[1,2,3]);
@@ -306,7 +306,7 @@ test("수동 생성 · 첫 행, 중간, 맨 끝, 고유 행 ID, 롤오버, 취�
   assert.match(remapPosition(first.next,second.next,end).halt,/장표 변경/);
 });
 test("수동 입력 오류 및 초기 장입, 중지 시 고정된 구간 보호",()=>{
-  const add=(value,point=on(2),slot=1)=>editLots(rows,point,{kind:"add",slot,value:{...form,...value}},0);
+  const add=(value,point={...on(2),load:2},slot=1)=>editLots(rows,point,{kind:"add",slot,value:{...form,...value}},0);
   for(const bad of [{count:"0"},{count:"2.3"},{count:"9007199254740991"},{spec:" "},{lot:"#REF!"},{size:"text"},{temperature:"?"}])
     assert.throws(()=>add(bad));
   assert.throws(()=>add({},emptyStart(rows,0)),/초기/);
@@ -317,7 +317,7 @@ test("수동 입력 오류 및 초기 장입, 중지 시 고정된 구간 보호
   assert.equal(optional.size,undefined);
 });
 test("다중 이동은 체크 순서 무관, 앞뒤 끼워넣기·합계·보호·취소",()=>{
-  const point=on(2,7);
+  const point={...on(2,7),load:2};
   const move=(ids,slot,data=rows)=>editLots(data,point,{kind:"move",ids,slot},0);
   const front=move([14,12],1);
   assert.deepEqual(front.next.map(rowId),[10,12,14,11,13]);
@@ -433,7 +433,7 @@ test("full stop, reset and resumption cannot archive an ID twice",()=>{
   assert.equal(restoreLot(sheet,done),done);
 });
 test("split and renumber preserve archived identity without allowing a hidden delete",()=>{
-  const {next}=editLots(sheetOf(5,3,0,30,4),on(1),{kind:"split",id:11,value:2},0);
+  const {next}=editLots(sheetOf(5,3,0,30,4),{...on(1),load:1},{kind:"split",id:11,value:2},0);
   const p=followLots(next,on(1),24);
   assert.deepEqual(p.finished,[10,11,-1]);
   assert.throws(()=>editLots(next,p,{kind:"delete",ids:[-1]},1));
@@ -454,4 +454,19 @@ test("every visible cut matches a forward sum, independent of LOT number or a co
     checks++;
   }
   assert.ok(checks>240);
+});
+
+test("로내 LOT 이동·삽입 차단, 부분 장입 수량 보존 및 장입 진행 후 취소 차단",()=>{
+  const data=sheetOf(20,20,20,20,20,20);
+  const p=on(10);
+  assert.deepEqual([...furnaceLots(data,p)],[[10,10],[11,20],[12,20],[13,6]]);
+  for (const action of [{kind:"move",slot:6,ids:[13]},{kind:"move",slot:2,ids:[14]},
+    {kind:"add",slot:3,value:form},{kind:"split",id:13,value:5},{kind:"split",id:11,value:10}])
+    assert.throws(()=>editLots(data,p,action,0),/로내/);
+  for (const action of [{kind:"split",id:13,value:6},{kind:"add",slot:4,value:form},{kind:"move",slot:4,ids:[15]}]){
+    const {next,entry}=editLots(data,p,action,0);
+    assert.deepEqual(furnaceLots(next,p),furnaceLots(data,p));
+    assert.ok(canUndo(entry,p,next));
+    assert.equal(canUndo(entry,followLots(next,p,15),next),false);
+  }
 });

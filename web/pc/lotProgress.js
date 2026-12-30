@@ -15,14 +15,14 @@ export function manualPosition(start="") {
 
 // Keep the source row identity even for split LOTs. Only explicit deletions
 // close a gap. Missing sequence numbers in the pasted sheet still block progress.
-export function visibleLots(source,history) {
+export function visibleLots(source,history,keepStart=false) {
   if (!history.length) return source;
   const removed=new Set(history.flat());
   const rows=[];
   let offset=0;
   for (const row of source) {
     if (removed.has(rowId(row))) { offset++; continue; }
-    if (!rows.length) offset=row.order-1;
+    if (!rows.length && !keepStart) offset=row.order-1;
     rows.push({...row,sourceOrder:rowId(row),order:row.order-offset});
   }
   return rows;
@@ -163,6 +163,22 @@ export function correctionLimit(items,point) {
   return Math.min(room,chargedCount(items[i],point.stop));
 }
 
+// A single charged piece protects the entire LOT. Check again at click time.
+export function deletionBlock(point,rows,inside,invalid) {
+  if (invalid || point.halt || !Number.isSafeInteger(parseCount(point.remaining)))
+    return "현재 LOT와 잔량을 먼저 확인하세요.";
+  if (rows.some(r=>inside.has(r.order) || rowId(r)===point.stop?.id))
+    return "로내에 있는 LOT는 일부만 장입돼도 삭제할 수 없습니다.";
+  return "";
+}
+
+// The active row and the charged prefix are immutable, including insertion slots.
+export function editBoundary(items,point,inside=furnaceLots(items,point)) {
+  const end=point.stop??point.reservation;
+  const limit=end ? items.find(r=>rowId(r)===end.id)?.order??Infinity : 0;
+  return Math.max(Number(point.start),limit,...inside.keys());
+}
+
 // Each entry stores only the previous sheet, never a snapshot of the clock.
 export function editLots(items,point,action,depth) {
   const current=items.findIndex(r=>String(r.order)===point.start);
@@ -170,18 +186,35 @@ export function editLots(items,point,action,depth) {
   if (current<0 && (kind!=="add" || point.start)) throw Error("현재 LOT를 먼저 선택하세요.");
   if (point.initial) throw Error("초기 장입 중에는 장표를 편집할 수 없습니다.");
   if (kind==="delete") {
-    const prior=new Set(items.slice(0,current).map(rowId));
-    for (const key of point.finished??[]) prior.delete(key);
-    if (!ids.length || !ids.every(key=>prior.has(key))) throw Error("현재 LOT 이전 행만 삭제할 수 있습니다.");
-    return {next:visibleLots(items,[ids]),entry:{before:items,kind}};
+    const chosen=new Set(ids);
+    const rows=items.filter(r=>chosen.has(rowId(r)));
+    if (!rows.length || rows.length!==chosen.size) throw Error("삭제할 LOT를 다시 선택하세요.");
+    const future=rows[0].order>items[current].order;
+    if (future) {
+      const reason=deletionBlock(point,rows,furnaceLots(items,point),parseCount(point.remaining)>items[current].count);
+      if (reason) throw Error(reason);
+      if (point.reservation && chosen.has(point.reservation.id) && !action.cancelStop)
+        throw Error("예약 LOT를 삭제하려면 중지 예약 취소를 확인하세요.");
+    } else if (action.future || rows.at(-1).order>=items[current].order ||
+               point.finished?.some(key=>chosen.has(key))) {
+      throw Error("현재 LOT 이전 행과 예정 행은 따로 선택하세요. 현재 LOT는 삭제할 수 없습니다.");
+    }
+    return {next:visibleLots(items,[ids],future),entry:{before:items,kind,future}};
   }
   const limit=point.stop??point.reservation;
   const lock=limit ? items.findIndex(r=>rowId(r)===limit.id) : current;
+  const inside=furnaceLots(items,point);
+  const boundary=editBoundary(items,point,inside);
   function checkIndex(index) {
     if (!Number.isInteger(index) || index<=current || index>items.length)
       throw Error("현재 LOT 이후의 위치를 선택하세요.");
     if (point.reservation && (lock<0 || index<=lock)) throw Error("예약 위치까지 편집하려면 먼저 중지 예약을 취소하세요.");
     if (point.stop && (lock<0 || index<=lock)) throw Error("장입 중지 시 로내 구간은 편집할 수 없습니다.");
+    if (index<items.length && items[index].order<=boundary) {
+      const charged=inside.get(items[index].order);
+      if (kind!=="split" || !charged || value<charged)
+        throw Error("로내 LOT는 이동하거나 앞에 삽입할 수 없습니다. 분할 시 장입된 본수를 유지하세요.");
+    }
   }
   let next, first, target;
   if (kind==="move") {
@@ -228,14 +261,25 @@ export function editLots(items,point,action,depth) {
       next[j]={...r,sourceOrder:rowId(r),order:r.order+1};
     }
   }
-  return {next,entry:{before:items,kind,first:next[first].order},target:next[target].order};
+  return {next,entry:{before:items,kind,first:next[first].order,after:next[kind==="split"?target:first].order},target:next[target].order};
 }
 
 export function canUndo(entry,point,items) {
   if (!point.start) return !point.finished?.length && entry?.kind==="add";
-  const limit=point.stop??point.reservation;
-  const locked=limit ? items.find(r=>rowId(r)===limit.id).order : Number(point.start);
-  return Boolean(entry && point.start && (entry.kind==="delete" || locked<entry.first));
+  if (entry?.kind==="delete" && entry.future) {
+    const row=items.find(r=>String(r.order)===point.start);
+    if (!row || point.initial || point.halt || !(parseCount(point.remaining)<=row.count)) return false;
+    // Restoring a cancelled LOT must not insert material behind the extraction
+    // front or replace a piece that has already entered the furnace.
+    const first=entry.before.findIndex((r,i)=>!items[i] || rowId(r)!==rowId(items[i]));
+    const tail=chargeTail(items,point);
+    const last=tail ? items.findIndex(r=>rowId(r)===tail.id) : items.indexOf(row);
+    return first>Math.max(last,items.indexOf(row));
+  }
+  if (!entry || entry.kind==="delete") return !!entry;
+  if (Number(point.start)>=entry.first || point.halt) return false;
+  const boundary=editBoundary(items,point);
+  return boundary<(point.stop || point.reservation ? entry.first : entry.after??entry.first);
 }
 
 function stopReason(order,hasNext) {
@@ -252,7 +296,14 @@ export function remapPosition(rows,next,point) {
   const following=next[i+1];
   const halt=point.halt && following?.order===order+1 ? "장표 변경 · 연동 멈춤" :
     point.halt?stopReason(order,following):"";
-  return {...point,start:String(order),halt};
+  const updated={...point,start:String(order),halt};
+  if (!point.reservation) return updated;
+  if (!next.some(r=>rowId(r)===point.reservation.id)) return cancelReservation(updated);
+  const before=stopDistance(rows,point,point.reservation);
+  const after=stopDistance(next,updated,point.reservation);
+  if (before!=null && after!=null && before!==after && point.comparison?.delta!=null)
+    updated.comparison={...point.comparison,delta:point.comparison.delta+after-before};
+  return updated;
 }
 
 // Keep only empty runs, not one timer per LOT. Elapsed seconds count only

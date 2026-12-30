@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { parseLots, allocateLots, parseCount, extractionAt, localDay, deadlineStatus, sizeChanged, temperatureChange } from "./lotSchedule.js";
 import { clock } from "./ProductionPlan.jsx";
 import { StopDialog, StopLine } from "./ChargeStop.jsx";
-import { cancelReservation, stopDistance, stopForecast, manualPosition, updateHidden, restoreLot, chooseLot, followLots, rowId, remapPosition, editLots, canUndo, furnaceLots, capacity, emptyStart, fillInitial, stopCharging, resumeCharging, correctionLimit, planRemaining } from "./lotProgress.js";
+import { editBoundary, deletionBlock, cancelReservation, stopDistance, stopForecast, manualPosition, updateHidden, restoreLot, chooseLot, followLots, rowId, remapPosition, editLots, canUndo, furnaceLots, capacity, emptyStart, fillInitial, stopCharging, resumeCharging, correctionLimit, planRemaining } from "./lotProgress.js";
 import "./lotWorkspace.css";
 
 const tabs = ["잔량 계산기","장표 입력","장표 보기"];
@@ -136,18 +136,18 @@ function LotRemaining({position,max,value,onChange,estimated,onStep,onCommit,onC
   </div>;
 }
 
-function SplitEditor({row,onApply,onCancel}) {
+function SplitEditor({row,min,onApply,onCancel}) {
   const [text,setText]=useState("");
   const n=parseCount(text);
-  const valid=Number.isSafeInteger(n) && n>0 && n<row.count;
+  const valid=Number.isSafeInteger(n) && n>=min && n<row.count;
   return <form className="lot-editor" onSubmit={e=>{e.preventDefault();if(valid)onApply("split",n);}}
     onKeyDown={e=>{if(e.key==="Escape")onCancel();}}>
     <strong>{row.order}번 · {row.lot} · {fmt(row.count)}본</strong>
     <label>앞에 남길 본수
       <input autoFocus inputMode="numeric" autoComplete="off" value={text}
-        onChange={e=>setText(e.target.value)} placeholder={"1~"+(row.count-1)}/>
+        onChange={e=>setText(e.target.value)} placeholder={min+"~"+(row.count-1)}/>
     </label>
-    <span>{valid?"다음 행 "+fmt(row.count-n)+"본":"나머지는 바로 아래 행에 추가"}</span>
+    <span>{valid?"다음 행 "+fmt(row.count-n)+"본":min>1?"로내 "+min+"본 이상 유지":"나머지는 바로 아래 행에 추가"}</span>
     <button type="submit" disabled={!valid}>분할 적용</button>
     <button type="button" onClick={onCancel}>취소</button>
   </form>;
@@ -212,6 +212,13 @@ function DesktopLots({plan,now,progress,header,children}) {
     }
   },[editor]);
   const [draft,setDraft]=useState(null);
+  const [previousLot,setPreviousLot]=useState(null);
+  const [feedback,setFeedback]=useState("");
+  useEffect(()=>{
+    if (!feedback) return;
+    const timer=setTimeout(()=>setFeedback(""),3500);
+    return ()=>clearTimeout(timer);
+  },[feedback]);
   const [syncOn,setSyncOn]=useState(true);
   const [cursor,setCursor]=useState(manualPosition);
   // A partial keystroke must never become the automatic deduction baseline.
@@ -225,6 +232,11 @@ function DesktopLots({plan,now,progress,header,children}) {
   const current=draft ? cursor : follow(cursor,progress.completed,now);
   const {start,remaining,anchor,halt,estimated}=current;
   const linked=anchor!=null;
+  const phase=plan.rows.find(r=>r.mode && r.mode!=="done")?.mode;
+  const wait=linked && !current.initial && !halt && (!progress.auto?"계산기 일시정지":
+    phase==="changing"?"사이즈 교체 중":phase==="checking"?"추가 점검 중":
+    phase==="running"?"":plan.missing?"계산기 피치 입력 필요":
+    plan.rows[0].qty===""?"계산기 잔량 입력 필요":"계산기 잔량 소진");
   useLayoutEffect(()=>{
     if (current!==cursor) setCursor(current);
   },[current,cursor]);
@@ -254,22 +266,29 @@ function DesktopLots({plan,now,progress,header,children}) {
   const empty=stopped && start===String(lastCharged.order) && remaining==="0";
   const filling=current.gaps?.[0]?.ahead===0 && !stopped;
   const invalid=position && remaining!=="" && !(parseCount(remaining)<=max);
-  const locked=lastCharged?.order??position?.order??0;
-  const future=picked.size?items.filter(r=>r.order>locked && picked.has(rowId(r))):[];
+  const inside=useMemo(()=>invalid?new Map():furnaceLots(items,current),[items,start,remaining,halt,stopped,current.load,invalid]);
+  const locked=editBoundary(items,current,inside);
+  const editingBlocked=invalid || !!draft || !!previousLot || (!!position && remaining==="");
+  const pickAfter=stopped ? locked : Number(start);
+  const future=picked.size?items.filter(r=>r.order>pickAfter && picked.has(rowId(r))):[];
+  const editable=!editingBlocked && !halt && future.length>0 && future[0].order>locked;
+  const splitMin=Math.max(1,inside.get(future[0]?.order)??0);
+  const splittable=!editingBlocked && !halt && future.length===1 && (editable || !end) && future[0].count>splitMin;
   const moving=editor?.kind==="move";
   const adding=editor?.kind==="add";
   const allSelected=deletable.length>0 && !picked.size && selected.size===deletable.length;
   const previous=history.at(-1);
   const undoable=canUndo(previous,current,items);
-  const inside=useMemo(()=>invalid?new Map():furnaceLots(items,current),[items,start,remaining,halt,stopped,current.load,invalid]);
+  const deleteReason=picked.size ? deletionBlock(current,future,inside,invalid) : "";
+  const deleteCount=selected.size || picked.size;
   const totalInside=[...inside.values()].reduce((sum,n)=>sum+n,0);
   useLayoutEffect(()=>{
-    if (picked.size!==future.length) {
+    if (picked.size!==future.length || (moving && !editable) || (editor?.kind==="split" && !splittable)) {
       setPicked(new Set());
       if (!adding && !setting) setEditor(null);
-      setNotice("추출 순서가 변경되어 선택을 취소했습니다. LOT를 다시 확인하세요.");
+      setNotice("장입·추출 위치가 바뀌어 선택을 해제했습니다. LOT를 다시 확인하세요.");
     }
-  },[picked,future.length,adding,setting]);
+  },[picked,future.length,adding,setting,editor,moving,editable,splittable]);
   function changeSelection(id,checked,isFuture) {
     setMoved(null);
     setNotice("");
@@ -295,23 +314,29 @@ function DesktopLots({plan,now,progress,header,children}) {
     } else jump(target);
   },[items,moved]);
   function editHistory(kind,value,slot) {
+    const deletingFuture=kind==="delete" && picked.size>0;
+    const cancelStop=deletingFuture && !!reserved && picked.has(reserved.id);
+    if (cancelStop && !window.confirm(lastCharged.order+"번 "+lastCharged.lot+" · "+reserved.through+"본까지의 중지 예약도 취소됩니다.\n선택한 "+picked.size+"개 LOT를 삭제할까요? 실행 취소 시 LOT만 복원됩니다.")) return;
     const point=follow(current,progress.completedNow());
     try {
       const undo=kind==="undo";
-      if (undo && !canUndo(previous,point,items)) throw Error("이미 추출이 시작된 편집은 되돌릴 수 없습니다.");
+      if (undo && !canUndo(previous,point,items)) throw Error("현재 장입 위치에서는 이 편집을 되돌릴 수 없습니다.");
       const {next,entry,target}=undo ? {next:previous.before} :
-        editLots(items,point,{kind,id:editor?.id,value,slot,ids:[...(kind==="move"?picked:selected)]},history.length);
+        editLots(items,point,{kind,id:editor?.id,value,slot,ids:[...(kind==="move" || deletingFuture?picked:selected)],
+          future:deletingFuture,cancelStop},history.length);
       setCursor(remapPosition(items,next,point));
       const deletion=(undo?previous.kind:kind)==="delete";
-      revealCurrent.current=deletion ? true : undo ? previous.first : target;
+      revealCurrent.current=deletion ? !(undo?previous:entry).future : undo ? previous.first : target;
+      setFeedback(deletion ? Math.abs(items.length-next.length)+"개 LOT "+(undo?"복원됨":"삭제됨") : "");
       setHistory(undo?history.slice(0,-1):[...history,entry]);
       setItems(next);
       setMoved(kind==="move"?picked:null);
       setPicked(new Set());
       setSelected(new Set());
       setEditor(null);
-      setNotice("");
+      setNotice(cancelStop?"예약 LOT를 삭제하고 장입 중지 예약을 취소했습니다.":"");
     } catch (e) {
+      setCursor(point);
       setNotice(e.message);
     }
   }
@@ -350,6 +375,7 @@ function DesktopLots({plan,now,progress,header,children}) {
     cancel();
   }
   function toggleCharging(reset=false,trigger) {
+    if (reset && !window.confirm("공로와 장입 중지 상태를 해제하고 로내 잔량을 최대 "+capacity+"본으로 설정할까요?")) return;
     if (initial) {
       const at=Math.floor(Date.now()/1000);
       const point=fillInitial(current,at,syncOn,progress.completedNow,reset);
@@ -371,6 +397,8 @@ function DesktopLots({plan,now,progress,header,children}) {
   }
   function setBaseline(value,enabled,at,base=current) {
     const n=parseCount(value);
+    if (value==="" && base.remaining!=="" && !base.stop && !base.reservation && !base.halt)
+      setPreviousLot(previousLot || base);
     const active=enabled && position && Number.isSafeInteger(n) && n<=max;
     const next={...base,...(base.gaps?{fillAt:Math.floor(Date.now()/1000)}:{}),start,remaining:value,anchor:active?at:null,estimated:Boolean(active),halt:""};
     if (next.comparison && Number.isSafeInteger(n) && n<=max && base.remaining!==value) {
@@ -389,9 +417,15 @@ function DesktopLots({plan,now,progress,header,children}) {
         return;
       }
     }
+    if (Number.isSafeInteger(n) && n<=max) setPreviousLot(null);
     setCursor(active ? follow(next,at) : next);
   }
   function toggleLink() {
+    if (previousLot) {
+      const done=progress.completedNow();
+      const saved=follow(previousLot,done);
+      setPreviousLot({...saved,anchor:syncOn || saved.halt?null:done});
+    }
     setSyncOn(!syncOn);
     if (initial) return;
     const at=progress.completedNow();
@@ -437,13 +471,15 @@ function DesktopLots({plan,now,progress,header,children}) {
     setBaseline(value,syncOn,at,point);
   }
   const summary=describe(result);
+  const changedGoal=current.comparison && current.comparison.target!==plan.targetAt.getTime()/1000;
+  const goal=changedGoal ? (now>=current.comparison.target?"다음 목표":"변경 목표") : "계산 목표";
   const sum=useMemo(()=>items.reduce((n,r)=>n+r.count,0),[items]);
   const missing=useMemo(()=>items.find((r,i)=>i && r.order!==items[i-1].order+1),[items]);
   const focusPanel=useRef(false);
   useLayoutEffect(()=>{
     if (!focusPanel.current) return;
     focusPanel.current=false;
-    const target=tab===1?input.current:tab===2?picker.current:null;
+    const target=tab===1?input.current:tab===2?(picker.current?.disabled?document.getElementById("lot-remaining"):picker.current):null;
     (target || document.getElementById("lot-tab-"+tab))?.focus({preventScroll:true});
   },[tab]);
   function open(n,focus=true) {
@@ -474,7 +510,14 @@ function DesktopLots({plan,now,progress,header,children}) {
     focusRestored.current=true;
     select(next.start,next);
   }
+  function changeLot(order) {
+    const backup=previousLot || (position && !invalid && remaining!=="" && !halt ? current : null);
+    select(order);
+    setPreviousLot(backup);
+  }
   function select(order,next=chooseLot(items,current,order)) {
+    setPreviousLot(null);
+    setFeedback("");
     setMoved(null);
     setDraft(null);
     setEditor(null);
@@ -491,13 +534,15 @@ function DesktopLots({plan,now,progress,header,children}) {
     input.current.value="";
   }
   function load(value) {
-    clear();
-    if (items.length) setNotice("이전 장표와 기준점을 지웠습니다. 현재 LOT와 잔량을 다시 입력하세요.");
+    input.current.value="";
     try {
-      setItems(parseLots(value));
+      const parsed=parseLots(value);
+      clear();
+      if (items.length) setNotice("이전 장표와 기준점을 교체했습니다. 현재 LOT와 잔량을 다시 입력하세요.");
+      setItems(parsed);
       open(2);
     } catch (e) {
-      setError(e.message);
+      setError(e.message+(items.length?" 기존 장표와 진행 상태를 유지했습니다.":""));
     }
   }
   function key(e) {
@@ -524,7 +569,7 @@ function DesktopLots({plan,now,progress,header,children}) {
     setNotice("");
     setEditor({kind,trigger,id:kind==="split"?rowId(future[0]):null});
   };
-  const addButton=<button type="button" className="lot-add" disabled={!!editor || !!initial}
+  const addButton=<button type="button" className="lot-add" disabled={!!editor || !!initial || editingBlocked}
     title={initial?"초기 장입 완료 후 추가할 수 있습니다":"장표에 새 LOT 추가"} onClick={e=>begin("add",e.currentTarget)}>＋ 수동 생성</button>;
   function insertSide(e) {
     const rect=e.currentTarget.getBoundingClientRect();
@@ -540,7 +585,12 @@ function DesktopLots({plan,now,progress,header,children}) {
     </header>
     <main className="app-main">
       <section role="tabpanel" id="lot-panel-0" aria-labelledby="lot-tab-0" hidden={tab!==0}>
-        {children((summary || halt) && <LotSummary result={result} summary={summary} halt={halt} onOpen={()=>open(2)}/>)}
+        {children(end ? <button type="button" lang="ko" className={"lot-summary lot-dual "+(result?.short || halt?"lot-warning":"")}
+          title={summary+" · "+lastCharged.order+"번 "+lastCharged.lot+" "+end.through+"본까지"} onClick={()=>open(2)}>
+          <span>{goal} · {halt || result?.error || (result?.short ? (result.limit?.reason || "장표 끝")+" · "+fmt(result.short)+"본 부족" :
+            result?.stop ? <>{result.stop.order}번 <bdi>{result.stop.lot}</bdi> {fmt(result.stop.through)}본까지</> : summary || "계산 대기")}</span>
+          <span>{reserved?"중지 예약":"장입 종료"} · {lastCharged.order}번 <bdi>{lastCharged.lot}</bdi> {fmt(end.through)}본까지</span>
+        </button> : (summary || halt) && <LotSummary result={result} summary={summary} halt={halt} onOpen={()=>open(2)}/> )}
       </section>
       <section role="tabpanel" lang="ko" id="lot-panel-1" aria-labelledby="lot-tab-1" hidden={tab!==1} className="lot-panel lot-input"
         onPaste={e=>{e.preventDefault();load(e.clipboardData.getData("text/plain"));}}>
@@ -552,15 +602,14 @@ function DesktopLots({plan,now,progress,header,children}) {
         </ol>
         {items.length>0 && <p className="lot-warning">새로 붙여넣으면 기존 장표와 현재 LOT가 지워집니다.</p>}
         <textarea ref={input} id="lot-paste" aria-label="복사한 표" autoComplete="off" spellCheck={false} autoCorrect="off"
-          onDrop={e=>e.preventDefault()} onChange={e=>load(e.target.value)}
+          onDrop={e=>e.preventDefault()} onChange={e=>{e.target.value="";setError("엑셀에서 복사한 범위를 Ctrl+V로 붙여넣으세요.");}}
           placeholder="여기에 엑셀 범위를 붙여넣으세요"/>
         {error && <p role="alert" className="lot-warning">{error}</p>}
-        {notice && error && <p>{notice}</p>}
         <p><b>Lot번호 · 재질 · 본수(G) · 장입순서</b>로 계산합니다. 주문치수(B)와 추출온도(Q)는 표시용이며 편성본수(H)는 제외합니다.</p>
         <p className="lot-note">장표는 저장하거나 전송하지 않습니다. 새로고침하면 지워집니다.</p>
         {items.length>0 && <div className="lot-actions">
           <button type="button" onClick={()=>open(2)}>장표로 돌아가기</button>
-          <button type="button" onClick={clear}>장표 비우기</button>
+          <button type="button" onClick={()=>{if(window.confirm("장표 전체와 편집 기록, 장입 중지 설정을 삭제할까요? 실행 취소할 수 없습니다.")) clear();}}>장표 전체 삭제</button>
         </div>}
       </section>
       <section role="tabpanel" lang="ko" id="lot-panel-2" aria-labelledby="lot-tab-2" hidden={tab!==2} className={items.length?"lot-panel lot-view":"lot-panel"}
@@ -574,9 +623,12 @@ function DesktopLots({plan,now,progress,header,children}) {
           <div className="lot-actions"><button type="button" onClick={()=>open(1)}>장표 입력으로 이동</button>{addButton}</div>
         </> : <>
           {notice && !adding && !moving && <p role="status" className="lot-warning">{notice}</p>}
+          {!editor && !notice && !!picked.size && (deleteReason || reserved && !editable) &&
+            <p role="status" className="lot-note">{deleteReason}{splittable && !editable ? " 장입된 "+splitMin+"본을 남기고 분할할 수 있습니다." :
+              reserved && !editable ? " 예약 구간은 이동·분할할 수 없습니다." : ""}</p>}
           {missing && !halt && missing.order!==result?.limit?.order && <p className="lot-warning">{missing.order}번 앞에 장입순서가 빠져 있습니다. 누락 구간을 넘어 계산하지 않습니다.</p>}
           <div className="lot-controls">
-            <label><span>현재 LOT</span><select aria-label="현재 장입순서 · LOT" disabled={!!end || !!initial} title={reserved?"예약을 취소하면 현재 LOT를 변경할 수 있습니다":initial?"초기 장입 중":stopped?"장입 재개 후 현재 LOT를 변경할 수 있습니다":position && position.order+"번 · "+position.lot} ref={picker} autoComplete="off" value={start} onChange={e=>select(e.target.value)}>
+            <label><span>현재 LOT</span><select aria-label="현재 장입순서 · LOT" disabled={!!end || !!initial} title={reserved?"예약을 취소하면 현재 LOT를 변경할 수 있습니다":initial?"초기 장입 중":stopped?"장입 재개 후 현재 LOT를 변경할 수 있습니다":position && position.order+"번 · "+position.lot} ref={picker} autoComplete="off" value={start} onChange={e=>changeLot(e.target.value)}>
               <option value="">현재 LOT 선택</option>
               {items.map(r=>!hidden.has(rowId(r)) && <option key={rowId(r)} value={r.order}>{r.order}번 · {r.lot}</option>)}
             </select></label>
@@ -585,22 +637,22 @@ function DesktopLots({plan,now,progress,header,children}) {
             <button type="button" className="lot-link" role="switch" aria-checked={syncOn}
               aria-label="자동차감 연동" onClick={toggleLink}
               title={syncOn?"현재 위치와 잔량을 유지하고 연동을 끕니다":"현재 LOT와 잔량을 기준으로 계산기 완료 본수를 차감합니다"}>
-              자동차감 연동 <span>{syncOn?"ON":"OFF"}</span>
+              자동차감 연동 <span data-wait={!!wait}>{wait?"대기":syncOn?"ON":"OFF"}</span>
             </button>
-            <div className="lot-required">필요 본수<strong>{quantity==null?"—":fmt(quantity)+"본"}</strong></div>
+            <div className="lot-required">{changedGoal?goal+" 본수":"필요 본수"}<strong>{quantity==null?"—":fmt(quantity)+"본"}</strong></div>
             <div className="lot-furnace">
               <span className="lot-legend" title="장표와 추출 진행 기준 추정치">로내 전체 잔량 <b>{inside.size || empty || halt || current.load===0 ? totalInside:"—"}</b> / {capacity}본</span>
               <button type="button" className="lot-charge" disabled={(initial?current.load===initial.limit:!inside.size && !empty) || !!editor || invalid}
                 data-pending={!!reserved} title={initial?"초기 장입 일시정지 또는 재개":reserved?"중지 예약 수정 또는 취소":stopped?"한 본 추출 시 한 본 장입 · 공로 도착 후 분당 한 본 보충":"마지막으로 장입할 LOT와 본수를 지정합니다"}
-                onClick={e=>toggleCharging(false,e.currentTarget)}>{stopped || initial?.paused?"장입 재개":reserved?"중지 예약중":"장입 중지"}</button>
+                onClick={e=>toggleCharging(false,e.currentTarget)}>{stopped || initial?.paused?"장입 재개":reserved?"중지 예약 중":"장입 중지"}</button>
             </div>
             <div className="lot-actions lot-jumps" role="group" aria-label="장표 편집">
-              <button type="button" className="lot-move" disabled={!future.length || !!editor || !items.some(r=>r.order>locked && !picked.has(rowId(r)))} onClick={e=>begin("move",e.currentTarget)}>이동{future.length>1?" ("+future.length+")":""}</button>
-              <button type="button" className="lot-split" disabled={future.length!==1 || future[0].count<2 || !!editor} onClick={e=>begin("split",e.currentTarget)}>분할</button>
-              <button type="button" className="lot-delete" disabled={!selected.size || !!picked.size || !!editor} onClick={()=>editHistory("delete")}
-                title="선택한 이전 행을 지우고 1번부터 다시 매깁니다">삭제{selected.size?" ("+selected.size+")":""}</button>
-              <button type="button" className="lot-undo" disabled={!undoable || !!editor || !!initial} onClick={()=>editHistory("undo")}
-                aria-label="실행 취소" title={previous && !undoable?"이미 추출이 시작된 편집은 되돌릴 수 없습니다":"마지막 장표 편집 취소"}><span aria-hidden="true">↶ </span>실행 취소</button>
+              <button type="button" className="lot-move" disabled={!editable || !!editor || !items.some(r=>r.order>locked && !picked.has(rowId(r)))} onClick={e=>begin("move",e.currentTarget)}>이동{future.length>1?" ("+future.length+")":""}</button>
+              <button type="button" className="lot-split" disabled={!splittable || !!editor} onClick={e=>begin("split",e.currentTarget)}>분할</button>
+              <button type="button" className="lot-delete" disabled={!deleteCount || !!deleteReason || !!editor || editingBlocked} onClick={()=>editHistory("delete")}
+                title={deleteReason || "선택한 완료 또는 미장입 LOT를 삭제합니다"}>삭제{deleteCount?" ("+deleteCount+")":""}</button>
+              <button type="button" className="lot-undo" disabled={!undoable || !!editor || !!initial || editingBlocked} onClick={()=>editHistory("undo")}
+                aria-label="실행 취소" title={previous && !undoable?"현재 장입 위치에서는 이 편집을 되돌릴 수 없습니다.":"마지막 장표 편집 취소"}><span aria-hidden="true">↶ </span>실행 취소</button>
               {moving && <div className="lot-moving">
                 <div role="status" className={notice?"lot-warning":""}>
                   {notice || <><strong>{future.length}개 LOT 이동</strong><br/>행 위·아래의 파란 선 클릭</>}
@@ -610,18 +662,22 @@ function DesktopLots({plan,now,progress,header,children}) {
               </div>}
             </div>
           </div>
-          {editRow && <SplitEditor row={editRow} onApply={editHistory} onCancel={cancel}/>}
+          {editRow && <SplitEditor row={editRow} min={splitMin} onApply={editHistory} onCancel={cancel}/>}
           {invalidDraft && <p role="alert" className="lot-warning">LOT 잔량은 0~{max}본으로 입력하세요.</p>}
           {!draft && result?.error && <p role="alert" className="lot-warning">{result.error}</p>}
+          {previousLot && <div className="lot-actions">
+            <button type="button" onClick={()=>{focusRestored.current=true;select(previousLot.start,follow(previousLot,progress.completedNow()));}}>
+              이전 기준 복구 · {previousLot.start}번 {items.find(r=>String(r.order)===previousLot.start)?.lot}
+            </button>
+          </div>}
           {!result && (!notice || moving || adding) && !halt && !draft && <p className="lot-note">{quantity==null?"잔량 계산기에서 필요 본수를 확인하세요.":position?"현재 LOT 잔량을 입력하세요.":"현재 장입순서와 LOT를 선택하세요."}</p>}
-          {halt && !ready && <p role="status" className="lot-warning">{halt} · 현재 LOT와 잔량을 다시 지정하세요.</p>}
           {draft && !invalidDraft && <p role="status" className="lot-note">LOT 잔량 입력 중 · Enter 또는 다른 곳을 클릭하면 반영됩니다. Esc로 취소</p>}
           {!draft && halt && !ready && <p role="alert" className="lot-warning">{halt} · 기준점 재설정 필요</p>}
           {!draft && ready && <div role="status" className={"lot-outcome "+(result.short || halt?"lot-warning":"")}>
             {halt ? <><strong>{halt}{result.short?" · "+fmt(result.short)+"본 부족":""}</strong>
               <span>현재 LOT와 잔량을 다시 지정하세요.</span></> :
-              <><strong>{end && "계산 목표 · "}{summary}</strong><span>{end && stopCount!=null ?
-                "지정 위치까지 추출 예정 "+fmt(stopCount)+"본" : <>{initial && (current.load===initial.limit?"장표 범위 끝 · ":initial.paused?"초기 장입 중지 · ":"초기 장입 · 추출 대기 · ")}총 추출 예정 {fmt(result.total)}본{result.stop?" · 마지막 LOT 잔여 "+fmt(result.stop.left)+"본":""}</>}</span></>}
+              <><strong>{end && goal+" · "}{summary}</strong><span>{end && stopCount!=null ?
+                "중지 기준 추출 예정 "+fmt(stopCount)+"본" : <>{initial && (current.load===initial.limit?"장표 범위 끝 · ":initial.paused?"초기 장입 중지 · ":"초기 장입 · 추출 대기 · ")}총 추출 예정 {fmt(result.total)}본{result.stop?" · 마지막 LOT 잔여 "+fmt(result.stop.left)+"본":""}</>}</span></>}
           </div>}
           {end && <StopLine items={items} point={current} plan={plan} now={now} running={progress.auto} onJump={jump}
             onDismiss={()=>setCursor({...current,arrived:false})}/>}
@@ -651,8 +707,8 @@ function DesktopLots({plan,now,progress,header,children}) {
                     onKeyDown:e=>{if (e.key==="Enter") {e.preventDefault();editHistory("move",null,i+Number(e.shiftKey));}}
                   })} data-inside={inside.get(r.order)} className={[boundary && "lot-limit",first && "lot-start",last && "lot-end",r.state==="before" && "lot-before"].filter(Boolean).join(" ")}>
                   <td className="lot-pick">
-                    <input type="checkbox" aria-label={r.order+(i<prior?"번 삭제 선택":"번 이동·분할 선택")}
-                      disabled={!position || !!initial || i===prior || !!editor || (i<prior && picked.size>0) || (i>prior && (r.order<=lastCharged?.order || selected.size>0))}
+                    <input type="checkbox" aria-label={r.order+(i<prior?"번 삭제 선택":i===prior?"번 현재 LOT":r.order<=pickAfter?"번 장입 완료":inside.has(r.order)?(inside.get(r.order)<r.count && !end?"번 부분 장입 · 분할 선택":"번 로내 LOT · 편집 제한"):reserved && r.order<=locked?"번 예정 LOT 삭제 선택":"번 이동·분할·삭제 선택")}
+                      disabled={!position || !!initial || i===prior || !!editor || (i<prior && picked.size>0) || (i>prior && (r.order<=pickAfter || selected.size>0))}
                       checked={selected.has(rowId(r)) || picked.has(rowId(r))} onChange={e=>changeSelection(rowId(r),e.target.checked,i>prior)}/>
                   </td>
                   <td><div className="lot-order">
@@ -662,7 +718,7 @@ function DesktopLots({plan,now,progress,header,children}) {
                       {last && <span className={result.short?"lot-short":"lot-target"}>{result.short?"마지막":"목표"}</span>}
                       {boundary && <span>중단</span>}
                       {r.order===lastCharged?.order && <span className="stop-marker" data-pending={!!reserved}
-                        title={end.through+"본까지"}>{reserved?"중지 예정":"장입 끝"}</span>}
+                        title={end.through+"본까지"}>{reserved?"중지 예약":"장입 종료"}</span>}
                     </span>
                   </div></td>
                   <td>{newSize?<span className="lot-size-change">{r.size}</span>:r.size??"—"}</td>
@@ -679,20 +735,20 @@ function DesktopLots({plan,now,progress,header,children}) {
             {addButton}
             <button type="button" className="lot-restore" disabled={!hidden.size || !!editor || !!reserved}
               title="추출 완료 후 20본이 더 지나면 숨깁니다. 복원한 LOT의 실제 잔량을 입력하세요." onClick={restore}>이전 LOT 복원 ({hidden.size})</button>
-            <b>전체 {fmt(items.length)}행 · 합계 {fmt(sum)}본</b>
+            <b role="status">전체 {fmt(items.length)}행 · 합계 {fmt(sum)}본{feedback && <span className="lot-feedback">{feedback}</span>}</b>
             <div className="lot-actions lot-nav">
               <button type="button" disabled={!start} onClick={()=>jump(start)}>현재 줄</button>
               <button type="button" disabled={!result?.stop} onClick={()=>jump(result.stop.order)}>{result?.short?"마지막 줄":"목표 줄"}</button>
             </div>
             <span className="lot-state">{initial ? current.load===initial.limit ? "장표 범위 끝 · 초기 장입 멈춤" :
-              initial.paused ? "초기 장입 중지" : "초기 장입 · 다음 "+(60-initial.credit)+"초" : empty ? "로내 추정 0본 · 장입 재개 대기" : halt ? "기준점 재설정 필요" : linked ? (!progress.auto?"계산기 일시정지 · 연동 대기":filling?"분당 1본 보충 · 다음 "+(60-(current.credit??0))+"초":current.gaps && !stopped?"공로 도착까지 "+current.gaps[0].ahead+"본":"추출 완료 예상 본수만 차감") :
+              initial.paused ? "초기 장입 중지" : "초기 장입 · 다음 "+(60-initial.credit)+"초" : empty ? "로내 추정 0본 · 장입 재개 대기" : halt ? "기준점 재설정 필요" : linked ? (wait && (!filling || !progress.auto)?wait+" · 연동 대기":filling?"분당 1본 보충 · 다음 "+(60-(current.credit??0))+"초":current.gaps && !stopped?"공로 도착까지 "+current.gaps[0].ahead+"본":"추출 진행에 따라 자동 차감") :
               syncOn?"연동 대기 · LOT 잔량 입력 후 시작":estimated?"연동 꺼짐 · LOT 예상 잔량 고정":"현재 LOT 입력값 · 이후 G열 본수"}</span>
             <span className="lot-disclaimer">계획 검토용 · 실제 장입 지시로 사용 금지</span>
             <div className="lot-actions lot-setup">
               <button type="button" className="lot-empty" disabled={!!editor || !!reserved} title="장표 처음부터 분당 1본씩 장입" onClick={startEmpty}>빈 로에서 시작</button>
               <button type="button" className="lot-reset" disabled={!!reserved || (!initial && !stopped && !current.gaps) || !!editor || invalid || remaining===""}
                 title="공로가 모두 빠졌을 때 장입 중지를 해제하고 최대 56본으로 복원"
-                onClick={()=>toggleCharging(true)}>만로 설정</button>
+                onClick={()=>toggleCharging(true)}>만로 설정 ({capacity}본)</button>
             </div>
           </div>
         </>}

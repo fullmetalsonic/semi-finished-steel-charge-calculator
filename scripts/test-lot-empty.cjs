@@ -3,7 +3,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const {sample,line}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL||pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.9-pc.html").href;
+const url=process.env.CALC_URL||pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.10-pc.html").href;
 const head=sample.split("\r\n").slice(0,3);
 const sheet=[...head,...Array.from({length:100},(_,i)=>line(i+1,"DEMO-"+(101+i),"TEST-"+String.fromCharCode(65+Math.floor(i/3)%3),[12,14,18,24,18][i%5],77))].map((r,i)=>{
   const cells=r.split("\t");
@@ -83,7 +83,7 @@ const epoch=Date.parse("2026-12-21T16:45:00+09:00");
   await p.setViewportSize({width:1024,height:768});await layout(16);await shot("small");
   p.once("dialog",d=>d.dismiss());await start();await level(56);
   p.once("dialog",d=>d.accept());await start();await level(0);await tick(3580);await level(1);
-  await full();await level(56);assert.equal(await p.inputValue("#lot-remaining"),"12");
+  p.once("dialog",d=>d.accept());await full();await level(56);assert.equal(await p.inputValue("#lot-remaining"),"12");
   await paste(sheet);await start();await tab(1);await tick(7010);await tab(2);await level(56);
   assert.equal(await p.inputValue("#lot-remaining"),String(12-Math.floor(7010/88)+Math.floor(6940/88)));
   assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),saved);

@@ -6,14 +6,17 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 
 ## 빠른 사용 / Quick start
 
-- **PC 장입 장표 / PC LOT schedule · v0.2.9-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.9-pc/semi-finished-steel-charge-calculator-v0.2.9-pc.html)
-- **장입 중지**에서 마지막 LOT와 해당 행의 몇 본까지 장입할지 지정하세요. 현재 장입 끝 추정 위치까지는 즉시 중지로 반영하고, 그 뒤는 예약합니다. **중지 예약중**을 누르면 변경하거나 취소할 수 있습니다. 도달 알림은 계산기 안에서만 표시되며 실제 설비는 제어하지 않습니다.
+- **PC 장입 장표 / PC LOT schedule · v0.2.10-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.10-pc/semi-finished-steel-charge-calculator-v0.2.10-pc.html)
+- **장입 중지**에서 마지막 LOT와 해당 행의 몇 본까지 장입할지 지정하세요. 현재 장입 위치(추정)까지는 즉시 중지로 반영하고, 그 뒤는 예약합니다. **중지 예약 중**을 누르면 변경하거나 취소할 수 있습니다. 도달 알림은 계산기 안에서만 표시되며 실제 설비는 제어하지 않습니다.
 - **Stop charging** lets you choose the final LOT and piece number within that row. The calculator applies a stop at or before the estimated charging position immediately. For a later position, it schedules a stop that you can edit or cancel. The app alerts you when the estimate reaches that point. It does not control equipment.
 - **생산기한일**은 엑셀에서 같은 이름의 열을 읽거나 LOT 수동 생성 시 입력합니다. PC 날짜 기준으로 8~15일 전은 노랑, 1~7일 전은 주황, 당일은 빨강(D-Day), 초과는 진한 빨강(D+일수)으로 표시합니다. 기한은 장입 순서와 계산 결과에 영향을 주지 않습니다.
 - **Production deadline** comes from the optional 생산기한일 column or manual LOT entry. The PC's local date determines the countdown. Yellow means 8–15 days left, orange 1–7 days, red due today, and dark red overdue. Deadlines do not affect the sequence or calculations.
 - 자동차감 연동 중에는 최초 잔량 입력부터 각 LOT의 마지막 본 이후 20본 이상 추출된 행만 표와 선택 목록에서 숨깁니다. 잔량 보정 시 다시 계산하며 연동을 끄면 모두 표시합니다. **이전 LOT 복원**으로 한 행씩 되살리고 실제 잔량을 입력하세요. 주문치수가 바뀐 첫 행은 연보라색으로, 재질이 바뀐 첫 행은 굵게, 추출온도는 상승(빨강 ↑)과 하락(파랑 ↓)으로 표시합니다.
 - From the first confirmed count, linked mode hides a row in both lists once 20 more pieces have been extracted after its last piece. Corrections recalculate visibility. Turning the link off shows all rows. Use **이전 LOT 복원** to restore the latest one and enter its actual remaining count. Lavender marks a new order size. Bold marks a new grade. Red ↑ and blue ↓ show temperature changes.
-- 장표에서 LOT 수동 생성·이동·분할과 이전 행 삭제가 가능합니다. 연노랑은 최대 56본 기준 로내 추정 구간입니다. / Add, move or split LOTs and delete prior rows. Pale yellow shows estimated furnace contents (up to 56 pieces).
+- **예정 LOT 삭제** · 작업지시가 취소되면 장표 보기에서 미장입 LOT를 체크하고 **삭제**를 누르세요. 예약한 LOT를 삭제하면 확인 후 예약도 취소됩니다. 실행 취소 시 LOT만 복원합니다.
+- **Cancel a planned LOT** · Select uncharged rows in 장표 보기 and click 삭제. Deleting the reserved LOT also cancels its stop after confirmation. Undo restores the rows only.
+- 연노랑은 최대 56본 기준 로내 추정 구간입니다. 장입된 LOT는 이동·삭제가 제한됩니다. 일부 장입된 LOT는 이미 장입된 본수를 앞에 남겨 분할할 수 있습니다.
+- Pale yellow marks the estimated furnace contents (up to 56 pieces). Charged rows cannot be moved or deleted. When splitting a partially charged LOT, keep the charged pieces in the first row.
 - 장표 보기의 **마지막 추출 시각**은 해당 행에서 추출할 마지막 소재의 예상 시각입니다. 50본 중 19본을 추출할 계획이면 19번째 본의 시각을 표시합니다.
 - **Last extraction time** shows when the last planned piece in each row is expected to leave the furnace. If 19 of 50 pieces are scheduled, the time refers to piece 19.
 - **자동차감 연동은 기본 ON**입니다. 현재 장입순서와 실제 잔량을 입력하면 그때부터 계산기가 완료한 것으로 추정한 본수만 차감합니다. OFF 동안의 생산은 다시 켜도 소급하지 않습니다. 순번이 빠지거나 장표가 끝나면 기준점을 다시 지정하세요.

@@ -450,3 +450,13 @@
   display:flex;align-items:center;gap:16px;flex-wrap:wrap;width:max-content;max-width:94vw;
   padding:12px 18px;border-radius:10px;background:#183355;color:white;box-shadow:0 4px 20px #14294740}
 .stop-alert button {background:white;color:#17365b;padding:6px 16px;border:0;border-radius:5px;font-weight:700}
+
+.pc-alarm {position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:none;background:transparent}
+.pc-alarm::backdrop {background:transparent}
+.pc-language-note {color:#42546b}
+.pc-restore-pitch {align-self:center;justify-self:start;margin:0 4px;padding:4px 10px;border:1px solid #b1c5df;background:#eff6ff;color:#164786;font-size:14px;border-radius:5px}
+.lot-link[aria-checked=true] span[data-wait=true] {background:#805307}
+.lot-dual > span {display:flex;gap:4px;max-width:100%;white-space:nowrap;align-items:center}
+.lot-dual bdi {min-width:0;text-overflow:ellipsis;overflow:hidden}
+.lot-dual > span:last-child {color:#55348b}
+.lot-feedback {color:#085d45;margin-left:8px}

@@ -68,7 +68,7 @@ export function StopDialog({items,point,plan,now,running,onSave,onCancel,onClear
   return <dialog ref={dialog} className="lot-add-dialog stop-dialog" aria-labelledby="stop-title" onCancel={onCancel}>
     <form autoComplete="off" onSubmit={submit}>
       <h2 id="stop-title">{point.reservation?"중지 예약 수정":"장입 중지 설정"}</h2>
-      <div className="stop-tail">현재 장입 끝 추정 <strong>{last?last.order+"번 · "+last.lot+" · "+fmt(tail.through)+"본까지":"—"}</strong></div>
+      <div className="stop-tail">현재 장입 위치(추정) <strong>{last?last.order+"번 · "+last.lot+" · "+fmt(tail.through)+"본까지":"—"}</strong></div>
       <label>마지막 장입 LOT
         <select name="endLot" value={row?id:""} onChange={e=>select(Number(e.target.value))}>
           {!row && <option value="" disabled>LOT 선택</option>}
@@ -76,7 +76,7 @@ export function StopDialog({items,point,plan,now,running,onSave,onCancel,onClear
         </select>
       </label>
       <div className="stop-count">
-        <label htmlFor="through">해당 LOT에서 몇 본까지</label>
+        <label htmlFor="through">마지막 장입 본수 (행 전체 중 몇 본까지)</label>
         <input id="through" name="through" type="number" inputMode="numeric" min="1" max={row?.count} step="1"
           required value={value} onChange={e=>{setValue(e.target.value);setError("");}}/>
         <span>/ {row?fmt(row.count):"—"}본</span>
@@ -110,11 +110,11 @@ export function StopLine({items,point,plan,now,running,onJump,onDismiss}) {
   const view=projection(plan,now,point,distance,running);
   return <div className="stop-line" data-pending={!!point.reservation}>
     <button type="button" title="지정한 LOT로 이동" onClick={()=>onJump(row.order)}>
-      {point.stop?"장입 끝":"중지 예정"} · {row.order}번 {row.lot} · {fmt(end.through)}본까지
+      {point.stop?"장입 종료":"중지 예약"} · {row.order}번 {row.lot} · {fmt(end.through)}본까지
     </button>
     <span>{point.stop?"장입 중지":"중지 예상"} <b>{view.stop}</b></span>
     <span>{distance?"추출 완료 예상":"추출 완료"} <b>{view.finish}</b></span>
-    <span>설정 시 목표 대비 <b>{view.diff} · {view.offset}</b></span>
+    <span>설정 목표 {time(point.comparison?.target??plan.targetAt.getTime()/1000,now).slice(0,-3)} 대비 <b>{view.diff} · {view.offset}</b></span>
     {point.arrived && <span className="stop-reached" role="alert">중지 위치 도달 · 실제 장입 확인
       <button type="button" onClick={onDismiss}>확인</button></span>}
     {view.note && <small>{view.note}</small>}

@@ -2,7 +2,7 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {sample}=require("./lot-fixture.cjs");
 const {pathToFileURL}=require("node:url");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.9-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.10-pc.html").href;
 (async()=>{
  const browser=await chromium.launch({channel:"chrome"});
  try{
@@ -92,7 +92,7 @@ const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-st
    assert.match(await page.innerText(".lot-summary"),/370본 중 370본까지/);
    assert.match(await page.getAttribute(".lot-summary","title"),/연습장표테스트ABC가나다/);
    await page.fill("#pitch","60");
-   await paste("invalid");await compare("bad paste",false);
+   await paste("invalid");await compare("bad paste",true);
    await paste(sample.replace("\t54\t","\t58\t"));await set(53,3);await compare("gap",true);
    await paste(sample);await set(52,6);await compare("restored",true);
    let expanded=before;
@@ -111,7 +111,7 @@ const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-st
      }
    }
    await page.click(".remove");await page.click(".remove");await compare("back",true);
-   await tab(1);await page.getByText("장표 비우기",{exact:true}).click();await compare("removed",false);
+   await tab(1);page.once("dialog",d=>d.accept());await page.getByText("장표 전체 삭제",{exact:true}).click();await compare("removed",false);
    await page.click(".alarm-settings__toggle button");
    await page.waitForSelector(".alarm-dialog");await page.click(".alarm-dialog button");
    assert.equal(await page.evaluate(()=>window.permissionCalls),0);
