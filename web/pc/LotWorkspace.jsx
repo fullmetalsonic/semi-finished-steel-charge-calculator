@@ -178,6 +178,12 @@ function AddLot({items,hidden,locked,notice,onApply,onCancel}) {
       <label>재질<input name="spec" required spellCheck={false}/></label>
       <label>본수<input name="count" required inputMode="numeric" placeholder="1본 이상"/></label>
       <label>주문치수 (선택)<input name="size" placeholder="예시  Ø 22"/></label>
+      <label>결함등급 (선택)
+        <select name="grade" defaultValue="">
+          <option value="">—</option>
+          {[1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}
+        </select>
+      </label>
       <label>추출온도 (선택)<input name="temperature" inputMode="decimal" placeholder="예시  1180 ℃"/></label>
       <label>생산기한일 (선택)<input name="deadline" type="date"/></label>
       {notice && <p className="lot-wide lot-warning" role="alert">{notice}</p>}
@@ -605,7 +611,7 @@ function DesktopLots({plan,now,progress,header,children}) {
           onDrop={e=>e.preventDefault()} onChange={e=>{e.target.value="";setError("엑셀에서 복사한 범위를 Ctrl+V로 붙여넣으세요.");}}
           placeholder="여기에 엑셀 범위를 붙여넣으세요"/>
         {error && <p role="alert" className="lot-warning">{error}</p>}
-        <p><b>Lot번호 · 재질 · 본수(G) · 장입순서</b>로 계산합니다. 주문치수(B)와 추출온도(Q)는 표시용이며 편성본수(H)는 제외합니다.</p>
+        <p><b>Lot번호 · 재질 · 본수(G) · 장입순서</b>로 계산합니다. 주문치수·결함등급·추출온도·생산기한일은 표시용이며 편성본수(H)는 제외합니다.</p>
         <p className="lot-note">장표는 저장하거나 전송하지 않습니다. 새로고침하면 지워집니다.</p>
         {items.length>0 && <div className="lot-actions">
           <button type="button" onClick={()=>open(2)}>장표로 돌아가기</button>
@@ -690,7 +696,7 @@ function DesktopLots({plan,now,progress,header,children}) {
                     onChange={e=>{setPicked(new Set());setSelected(new Set(e.target.checked?deletable.map(rowId):[]));}}/>
                 </th>
                 <th scope="col"><div className="lot-order"><span>순서</span></div></th>
-                {["주문치수","LOT","재질","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수","생산기한일"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
+                {["주문치수","LOT","재질","결함등급","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수","생산기한일"].map(v=><th key={v} scope="col">{v}</th>)}</tr></thead>
               <tbody>{(schedule?.rows??items).map((r,i)=>{
                 if (hidden.has(rowId(r))) return null;
                 const first=String(r.order)===start, last=r.order===result?.stop?.order;
@@ -724,6 +730,7 @@ function DesktopLots({plan,now,progress,header,children}) {
                   <td>{newSize?<span className="lot-size-change">{r.size}</span>:r.size??"—"}</td>
                   <th scope="row"><LotCode lot={r.lot}/></th>
                   <td className={changed?"lot-spec is-changed":"lot-spec"}>{r.spec}</td>
+                  <td>{r.grade??"—"}</td>
                   <td><Temperature previous={items[i-1]} row={r}/></td>
                   <td>{fmt(r.count)}</td><td>{used?fmt(r.take):"—"}</td><td title={r.take?"이 행의 추출 예정분 중 마지막 본을 꺼낼 예상 시각":undefined}>{initial?"—":lastExtraction(plan,now,r,end?current:null)}</td><td>{used?fmt(r.left):"—"}</td>
                   <td><Deadline deadline={r.deadline} today={today}/></td>

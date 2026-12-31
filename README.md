@@ -6,7 +6,9 @@ An offline-first calculator for steel-mill reheating operations. It calculates t
 
 ## 빠른 사용 / Quick start
 
-- **PC 장입 장표 / PC LOT schedule · v0.2.10-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.10-pc/semi-finished-steel-charge-calculator-v0.2.10-pc.html)
+- **PC 장입 장표 / PC LOT schedule · v0.2.11-pc** · [PC 웹 / Open PC site](https://fullmetalsonic.github.io/semi-finished-steel-charge-calculator/pc/) · [PC용 단일 HTML / Offline HTML](https://github.com/fullmetalsonic/semi-finished-steel-charge-calculator/releases/download/v0.2.11-pc/semi-finished-steel-charge-calculator-v0.2.11-pc.html)
+- **결함등급**은 재질과 추출온도 사이에 표시합니다. 엑셀의 결함등급 열을 읽거나 수동 생성 시 1~4를 선택하세요. 등급은 계산에 영향을 주지 않습니다.
+- **Defect grade** appears between steel grade and extraction temperature. Paste a 결함등급 column or select 1–4 when adding a LOT. This field is for display only.
 - **장입 중지**에서 마지막 LOT와 해당 행의 몇 본까지 장입할지 지정하세요. 현재 장입 위치(추정)까지는 즉시 중지로 반영하고, 그 뒤는 예약합니다. **중지 예약 중**을 누르면 변경하거나 취소할 수 있습니다. 도달 알림은 계산기 안에서만 표시되며 실제 설비는 제어하지 않습니다.
 - **Stop charging** lets you choose the final LOT and piece number within that row. The calculator applies a stop at or before the estimated charging position immediately. For a later position, it schedules a stop that you can edit or cancel. The app alerts you when the estimate reaches that point. It does not control equipment.
 - **생산기한일**은 엑셀에서 같은 이름의 열을 읽거나 LOT 수동 생성 시 입력합니다. PC 날짜 기준으로 8~15일 전은 노랑, 1~7일 전은 주황, 당일은 빨강(D-Day), 초과는 진한 빨강(D+일수)으로 표시합니다. 기한은 장입 순서와 계산 결과에 영향을 주지 않습니다.

@@ -1,4 +1,4 @@
-// Size, temperature and production deadline are optional display fields. Only order and counts drive allocation.
+// Size, defect grade, temperature and production deadline are optional display fields. Only order and counts drive allocation.
 // Numbers are validated before they can affect the advisory result.
 const norm = v=>v.normalize("NFKC").replace(/\s/g,"");
 function tsv(raw){
@@ -34,7 +34,7 @@ function header(row) {
   if (indices[0]===2 && indices[1]===3 && indices[3]===8 && indices[2]!==6)
     throw Error("G열이 본수가 아닙니다. 원본 장표의 열 위치를 확인해 주세요.");
   const unique=name=>names.indexOf(name)===names.lastIndexOf(name) ? names.indexOf(name) : -1;
-  return {indices,temperature:unique("추출온도"),size:unique("주문치수"),deadline:unique("생산기한일")};
+  return {indices,grade:unique("결함등급"),temperature:unique("추출온도"),size:unique("주문치수"),deadline:unique("생산기한일")};
 }
 const invalidId=s=>!s || /[\u0000-\u001f\u202a-\u202e\u2066-\u2069]|^#(N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!)$/i.test(s);
 // Use calendar days, not elapsed hours. Local midnight and DST must not shift D-day.
@@ -62,7 +62,9 @@ export function deadlineStatus(days) {
   return {tone:days<=7?"soon":days<=15?"near":"normal",label:"D-"+days};
 }
 
-function setDisplayFields(item,size,temperature,deadline) {
+function setDisplayFields(item,size,temperature,deadline,grade) {
+  const number=/^0*([1-4])(?:등급)?$/.exec(norm(grade??""));
+  if (number) item.grade=number[1];
   if (deadline && deadline!=="-" && deadline!=="—") item.deadline=readDeadline(deadline);
   if (size && size.length<=24 &&
       /^(?:[ØøΦφ⌀] *)?\d+(?:[.,]\d+)?(?: *[xX×*] *\d+(?:[.,]\d+)?){0,2}(?: *(?:mm|㎜|[ØøΦφ⌀]))?$/i.test(size))
@@ -78,7 +80,8 @@ export function manualLot(fields) {
   if (invalidId(lot) || invalidId(spec)) throw Error("LOT 번호와 재질을 확인하세요.");
   if (!Number.isSafeInteger(count) || count<1) throw Error("본수는 1 이상의 정수로 입력하세요.");
   const row={lot,spec,count};
-  setDisplayFields(row,size,temperature,fields.deadline?.trim());
+  setDisplayFields(row,size,temperature,fields.deadline?.trim(),fields.grade);
+  if (fields.grade?.trim() && !row.grade) throw Error("결함등급은 1~4 중에서 선택하세요.");
   if (row.deadline===null) throw Error("생산기한일을 확인하세요. 예시  2026-12-31");
   if (size && !row.size) throw Error("주문치수를 확인하세요. 예시  Ø 22, 150×150");
   if (temperature && !row.temperature) throw Error("추출온도를 숫자로 입력하세요. 예시  1180");
@@ -137,7 +140,7 @@ export function parseLots(raw) {
     sum+=count;
     if (!Number.isSafeInteger(sum)) throw Error("본수 합계가 계산 범위를 넘습니다.");
     const item={order,lot,spec,count};
-    setDisplayFields(item,cols[optional.size],cols[optional.temperature],cols[optional.deadline]);
+    setDisplayFields(item,cols[optional.size],cols[optional.temperature],cols[optional.deadline],cols[optional.grade]);
     items.push(item);
   }
   if (!idx) throw Error("Lot번호, 재질, 본수(G열), 장입순서가 있는 헤더를 포함해 복사해 주세요.");

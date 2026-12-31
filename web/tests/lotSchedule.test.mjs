@@ -174,3 +174,25 @@ test("수동 입력·분할·이동해도 기한은 해당 LOT와 함께 이동"
   const moved=editLots(split,point,{kind:"move",ids:[3],slot:1},1).next;
   assert.deepEqual(moved.map(r=>[r.count,r.deadline?.date]),[[19,"2026-12-23"],[20,undefined],[7,"2027-01-01"],[13,"2027-01-01"]]);
 });
+
+test("결함 등급은 헤더로 인식하고 G열 본수와 추출온도를 그대로 유지한다",()=>{
+  const sheet=(label,grade)=>'제목\r\n일시\r\nA\t주문치수\tLot번호\t규격약호\tX\tY\t본수\t편성본수\t장입순서\t'+label+'\t추출온도\r\n'+
+    ['1','2등급','３ 등급','04','', '5','12','1/2'].map((v,i)=>row('ABC001','DEMO',20,99,i+1).replace(/\t\t$/, '\t'+(grade??v)+'\t980')).join('\r\n');
+  const items=parseLots(sheet('"결함\n 등급"'));
+  assert.deepEqual(items.map(r=>r.grade),['1','2','3','4',undefined,undefined,undefined,undefined]);
+  assert.ok(items.every(r=>r.count===20 && r.temperature==='980'));
+  for (const label of ['결함','품질등급','결함등급\t결함 등급']) {
+    const without=parseLots(sheet(label,label.includes('\t')?'1\t2':'3'));
+    assert.ok(without.every(r=>r.grade===undefined));
+    const {order,through}=allocateLots(without,"1","10",25).stop;
+    assert.deepEqual([order,through],[2,15]);
+  }
+  const split=editLots(items,{start:"1",remaining:"10"},{kind:"split",id:4,value:10},0);
+  assert.deepEqual(split.next.slice(3,5).map(r=>r.grade),["4","4"]);
+});
+test("수동 생성 결함등급은 선택 사항",()=>{
+  const fields={lot:"ABC001",spec:"DEMO",count:"10",temperature:"980",size:"22"};
+  assert.equal(manualLot(fields).grade,undefined);
+  for (const grade of ["1","2","3","4"]) assert.equal(manualLot({...fields,grade}).grade,grade);
+  assert.throws(()=>manualLot({...fields,grade:"9"}),/결함등급/);
+});

@@ -2,12 +2,13 @@ const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {pathToFileURL}=require("node:url");
 const {sample,line}=require("./lot-fixture.cjs");
-const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.10-pc.html").href;
+const url=process.env.CALC_URL || pathToFileURL("release-assets/semi-finished-steel-charge-calculator-v0.2.11-pc.html").href;
 const sheet=[...sample.split("\r\n").slice(0,3),...Array.from({length:100},(_,i)=>line(i+1,"DEMO-"+String(i+1).padStart(3,"0"),"TEST-A",1,51))].join("\r\n");
 // Paste a synthetic 24-column Excel selection. Only Q is discharge temperature.
 const withTemperature=sheet.split("\r\n").map((row,i)=>{
   const cells=row.split("\t");
   cells[1]=i===2?'"주문 \n치수"':i===4?"":i===3?"Ø 35.0":"22.5";
+  cells[10]=i===2?'"결함\n등급"':String((i-3)%4+1)+"등급";
   cells[12]=i===2?"생산치수":"999";
   cells[15]="999";cells[17]="888";
   cells[16]=i===2?'"추출 \n온도"':i===4?"":i===5?"#N/A":i===3?"1,210.0 ℃":"1190";
@@ -42,20 +43,21 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
    const before=await measure();
    const outcome=await p.innerText(".lot-outcome");
    assert.equal(await p.locator("tbody tr:first-child td:nth-child(3)").innerText(),"—");
-   assert.equal(await p.innerText("tbody tr:first-child td:nth-child(6)"),"—");
+   assert.equal(await p.innerText("tbody tr:first-child td:nth-child(7)"),"—");
    const original=withTemperature.replace('"주문 \n치수"','"주문\n칫수"');
    const restored=withTemperature.replace('"주문 \n치수"',"주문 치수");
    for(const [data,size] of [[withTemperature,"Ø 35.0"],[restored,"Ø 35.0"],[original.replace("생산치수","주문치수"),"—"],[original,"Ø 35.0"]]){
      await p.click("#lot-tab-1");await paste(data);await set(1);
      assert.deepEqual(await p.locator("tbody tr:first-child > *").allTextContents(),
-       ["","1현재",size,"DEMO-001","TEST-A","1,210.0 ℃","1","1","18:06:00","0","—"]);
+       ["","1현재",size,"DEMO-001","TEST-A","1","1,210.0 ℃","1","1","18:06:00","0","—"]);
      assert.equal(await p.innerText(".lot-outcome"),outcome);
    }
    assert.equal(await p.innerText("tbody tr:nth-child(2) td:nth-child(3)"),"—");
    assert.equal(await p.innerText(".lot-outcome"),outcome);
-   assert.deepEqual(await p.locator("thead th").allTextContents(),["","순서","주문치수","LOT","재질","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수","생산기한일"]);
+   assert.deepEqual(await p.locator("thead th").allTextContents(),["","순서","주문치수","LOT","재질","결함등급","추출온도","본수","추출 예정(본)","마지막 추출 시각","잔여 본수","생산기한일"]);
    assert.equal(await p.innerText("tbody tr:nth-child(3) td:nth-child(3)"),"22.5");
-   assert.deepEqual((await p.locator("tbody td:nth-child(6)").allTextContents()).slice(1,4),["—","—","1190"]);
+   assert.deepEqual((await p.locator("tbody td:nth-child(7)").allTextContents()).slice(1,4),["—","—","1190"]);
+   assert.deepEqual((await p.locator("tbody td:nth-child(6)").allTextContents()).slice(0,4),["1","2","3","4"]);
    const shown=await measure();
    if(width===1536){
      const alignment=await p.evaluate(()=>{
@@ -66,7 +68,7 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
        });
        return [Math.max(...centers)-Math.min(...centers)<=1,
          rows.filter(r=>r.hasAttribute("data-inside")).every(r=>getComputedStyle(r).backgroundColor==="rgb(255, 246, 191)"),
-         getComputedStyle(rows[0].cells[6]).fontWeight===getComputedStyle(rows[1].cells[6]).fontWeight];
+         getComputedStyle(rows[0].cells[7]).fontWeight===getComputedStyle(rows[1].cells[7]).fontWeight];
      });
      assert.deepEqual(alignment,[true,true,true]);
    }
@@ -79,8 +81,8 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
          return box.right-text.right>=16 && Math.abs(text.left+text.right-box.left-box.right)<2;
        });
    }));
-   assert.equal(await p.innerText('[data-order="20"] td:nth-child(9)'),"18:25:00");
-   assert.equal(await p.innerText('[data-order="21"] td:nth-child(9)'),"—");
+   assert.equal(await p.innerText('[data-order="20"] td:nth-child(10)'),"18:25:00");
+   assert.equal(await p.innerText('[data-order="21"] td:nth-child(10)'),"—");
    assert.equal(shown.visible,before.visible);assert.equal(shown.first,before.first);
    assert.equal(shown.pageScroll,0);
    if(height>=800){
@@ -109,7 +111,7 @@ const withTemperature=sheet.split("\r\n").map((row,i)=>{
      if(process.env.LOT_SHOTS)await p.screenshot({path:prefix+"-gap.png"});
    }
    if(width===1536 && height===800){
-     const time=order=>p.innerText('[data-order="'+order+'"] td:nth-child(9)');
+     const time=order=>p.innerText('[data-order="'+order+'"] td:nth-child(10)');
      const tick=async iso=>{
        await p.clock.setFixedTime(Date.parse("2026-12-20T"+iso+"+09:00"));
        await p.evaluate(()=>window.dispatchEvent(new Event("focus")));

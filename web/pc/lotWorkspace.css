@@ -50,18 +50,21 @@
 .lot-table th,.lot-table td {padding:4px;font-variant-numeric:tabular-nums;line-height:22px;text-align:center;border-bottom:1px solid var(--line);overflow-wrap:anywhere;word-break:normal}
 .lot-table thead th {position:sticky;top:0;background:#eaf0f8;color:#394e69;font-size:14px}
 /* Keep the date and countdown together, independent of the row highlights. */
-.lot-table thead th:nth-child(2) {width:8.5%}
-.lot-table thead th:nth-child(3),.lot-table thead th:nth-child(10) {width:8%}
-.lot-table thead th:is(:nth-child(4),:nth-child(5),:nth-child(8)) {width:10%}
-.lot-table thead th:nth-child(6) {width:11%}
-.lot-table thead th:nth-child(9) {width:12%}
+.lot-table thead th:nth-child(2) {width:8%}
+.lot-table thead th:nth-child(3),.lot-table thead th:nth-child(11) {width:7.5%}
+.lot-table thead th:nth-child(4) {width:9%}
+.lot-table thead th:nth-child(5) {width:11%}
+.lot-table thead th:nth-child(6) {width:76px}
+.lot-table thead th:nth-child(7) {width:10%}
+.lot-table thead th:nth-child(9) {width:9%}
+.lot-table thead th:nth-child(10) {width:11.5%}
 .lot-table thead th:last-child {width:202px}
 @media(min-width:1401px) {
-  .lot-table thead th:nth-child(2) {width:7.5%}
-  .lot-table thead th:nth-child(3) {width:7.25%}
-  .lot-table thead th:nth-child(4) {width:9.25%}
+  .lot-table thead th:nth-child(2) {width:6.25%}
+  .lot-table thead th:nth-child(3) {width:6.5%}
+  .lot-table thead th:nth-child(4) {width:8%}
   .lot-table thead th:nth-child(5) {width:12.5%}
-  .lot-table .lot-order {grid-template-columns:33% 67%}
+  .lot-table .lot-order {grid-template-columns:36% 64%}
 }
 .lot-table tbody th {padding-inline:3px}
 .lot-deadline {
@@ -299,7 +302,6 @@
 }
 @media(min-width:721px) and (max-width:1400px) {
   .lot-table thead th:last-child {width:176px}
-  .lot-table thead th:nth-child(8) {width:9%}
   .lot-table tbody th {font-size:14px}
 }
 .lot-furnace {display:flex;align-items:center;gap:8px}
